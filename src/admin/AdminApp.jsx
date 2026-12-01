@@ -368,7 +368,7 @@ function Shell({ user, onLogout, onUser }) {
                 {isOpen(g) && g.items.map((it) => (it.tab ? (
                   <Link key={it.tab} to={`/admin/content?tab=${it.tab}`} className={`ad-nav ad-nav--sub ${isTab(it.tab) ? 'active' : ''}`} title={it.label}><Icon name={it.icon} size={17} /><span className="ad-nav-label">{it.label}</span></Link>
                 ) : (
-                  <NavLink key={it.to} to={`/admin${it.to ? `/${it.to}` : ''}`} end={it.to === ''} className="ad-nav ad-nav--sub" title={it.label}><Icon name={it.icon} size={17} /><span className="ad-nav-label">{it.label}</span>{it.to === 'entries' && newCount > 0 && <b className="ad-count">{newCount}</b>}</NavLink>
+                  <NavLink key={it.to} to={`/admin${it.to ? `/${it.to}` : ''}`} end={it.to === ''} className="ad-nav ad-nav--sub" title={it.label}><Icon name={it.icon} size={17} /><span className="ad-nav-label">{it.label}</span>{it.to === 'entries' && newCount > 0 && <span className="ad-newdot" title={`${newCount} new`} aria-label={`${newCount} new`} />}</NavLink>
                 )))}
               </div>
             ))}

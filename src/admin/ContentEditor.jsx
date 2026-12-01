@@ -157,13 +157,27 @@ export default function ContentEditor() {
   const { content, edit, dirty, save, discard, saved, saveLists } = useCms()
   const toast = useToast()
   const ask = useConfirm()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const slug = slugOf(params.get('tab')) ?? slugOf(localStorage.getItem(LAST_TAB)) ?? ''
   useEffect(() => {
     localStorage.setItem(LAST_TAB, tabOf(slug))
   }, [slug])
   const [scans, setScans] = useState({})
   const [q, setQ] = useState('')
+  // a menu link clicked inside the phone preview opens that page here
+  useEffect(() => {
+    const onGoto = (e) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'rm-goto') return
+      const hit = PAGES.find((p) => !p[0].startsWith('__') && p[2] === e.data.path)
+      if (hit) {
+        setParams({ tab: tabOf(hit[0]) })
+        setQ('')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    }
+    window.addEventListener('message', onGoto)
+    return () => window.removeEventListener('message', onGoto)
+  }, [setParams])
   // Remembered, so a refresh keeps it.
   const [showPreview, setShowPreviewState] = useState(() => localStorage.getItem('rm_ce_preview') !== 'off')
   const setShowPreview = (v) => {
@@ -409,7 +423,7 @@ export default function ContentEditor() {
 
   return (
     <>
-      <PageHead icon={slug.startsWith('__') ? 'edit' : 'text'} title={heading} sub={subtitle}>
+      <PageHead icon={slug.startsWith('__') ? 'edit' : 'globe'} title={heading} sub={subtitle}>
         <div className="ad-ce-tools ad-ce-tools--head">
           <label className="ad-searchbox"><Icon name="search" size={16} /><input placeholder={`Search ${pageName.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} /></label>
           <button type="button" className={`ad-btn ${showPreview ? 'ad-btn--soft' : ''}`} onClick={() => setShowPreview(!showPreview)}><Icon name="phone" size={16} /> Phone preview</button>

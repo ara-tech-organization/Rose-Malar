@@ -250,7 +250,7 @@ export function Overrides() {
           </div>
           <label className="ad-searchbox"><Icon name="search" size={16} /><input placeholder="Search changes…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         </div>
-        {!rows.length && <Empty icon="text" title="No changes yet" text="Use the Content editor to change text, links, photos and videos. They will be listed here."><Link to="/admin/content" className="ad-btn ad-btn--primary">Open content editor</Link></Empty>}
+        {!rows.length && <Empty icon="text" title="No changes yet" text="Use the visual editor to change text, links, photos and videos. They will be listed here."><Link to="/admin/content" className="ad-btn ad-btn--primary">Open visual editor</Link></Empty>}
         {!!rows.length && (
           <div className="ad-tablewrap">
             <table className="ad-table">
@@ -492,27 +492,43 @@ export function Entries() {
         </div>
       </PageHead>
       {error && <p className="ad-err">{error}</p>}
-      <section className="ad-card">
-        <div className="ad-toolbar">
-          <div className="ad-tabs">
-            {['all', ...STATUSES].map((s) => <button key={s} type="button" className={tab === s ? 'is-on' : ''} onClick={() => setTab(s)}>{s[0].toUpperCase() + s.slice(1)}<b>{count(s)}</b></button>)}
-          </div>
+      <div className="ent-stats">
+        {[['all', 'All enquiries', 'inbox'], ['new', 'New', 'spark'], ['contacted', 'Contacted', 'call'], ['closed', 'Closed', 'check']].map(([s, label, icon]) => (
+          <button key={s} type="button" className={`ent-stat ent-stat--${s} ${tab === s ? 'is-on' : ''}`} onClick={() => setTab(s)}>
+            <span className="ent-stat-ico"><Icon name={icon} size={18} /></span>
+            <span className="ent-stat-text"><b>{count(s)}</b><small>{label}</small></span>
+          </button>
+        ))}
+      </div>
+      <section className="ad-card ent-card">
+        <div className="ent-bar">
           <label className="ad-searchbox"><Icon name="search" size={16} /><input placeholder="Search name, phone, email…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          {data && <small className="ent-showing">Showing {rows.length} of {data.length}</small>}
         </div>
         {!data && <Skeleton rows={4} />}
         {data && !rows.length && <Empty title={data.length ? 'No matching enquiries' : 'No enquiries yet'} text={data.length ? 'Try a different filter or search.' : 'When someone fills in the membership form on the website, it will show up here. This page checks for new entries every 20 seconds.'} />}
         {!!rows.length && (
-          <div className="ad-tablewrap">
-            <table className="ad-table ad-table--click ad-table--compact">
-              <thead><tr><th>Person</th><th>Mobile</th><th>Status</th><th>Received</th><th /></tr></thead>
+          <div className="ent-tablewrap">
+            <table className="ent-table">
+              <thead>
+                <tr><th>Name</th><th>Contact</th><th>Place</th><th>Interested in</th><th>Message</th><th>Status</th><th>Received</th><th aria-label="Open" /></tr>
+              </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} onClick={() => navigate(`/admin/entries/${r.id}`)} className={r.status === 'new' ? 'is-new' : ''}>
-                    <td><span className="ad-person"><i style={{ background: hue(r.name) }}>{initials(r.name)}</i><span><strong>{r.name}</strong><small>{r.email}</small></span></span></td>
-                    <td>{r.mobile}</td>
+                  <tr key={r.id} className={r.status === 'new' ? 'is-new' : ''} onClick={() => navigate(`/admin/entries/${r.id}`)}>
+                    <td>
+                      <span className="ent-name">
+                        <i className="enq-av" style={{ background: hue(r.name), color: '#fff' }}>{initials(r.name)}</i>
+                        <strong>{r.name}</strong>
+                      </span>
+                    </td>
+                    <td><span className="ent-two"><b>{r.mobile}</b><em>{r.email}</em></span></td>
+                    <td><span className="ent-two"><b>{r.district || '—'}</b><em>{r.state}</em></span></td>
+                    <td><span className="enq-tag">{r.interest || '—'}</span></td>
+                    <td className="ent-msg">{r.message || '—'}</td>
                     <td><span className={`ad-pill ad-pill--${r.status}`}>{r.status}</span></td>
-                    <td title={fmtDate(r.createdAt)}>{ago(r.createdAt)}</td>
-                    <td className="ad-go"><Icon name="chevron" size={16} /></td>
+                    <td className="ent-time" title={fmtDate(r.createdAt)}>{ago(r.createdAt)}</td>
+                    <td className="ent-go"><Icon name="chevron" size={16} /></td>
                   </tr>
                 ))}
               </tbody>

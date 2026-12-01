@@ -325,3 +325,16 @@
   .site-nav-item.is-open .site-subnav { display: block; }
   .site-subnav-link { padding: 12px 24px 12px 40px; border-radius: 0; }
 }
+
+/* ---- mobile menu: full-width links, tidy buttons ---- */
+@media (max-width: 1379px) {
+  .site-nav-item > .site-nav-link,
+  .site-nav-parent .site-nav-link { display: block; width: 100%; box-sizing: border-box; }
+  .site-nav > .site-nav-link { display: block; }
+  .site-nav-item { border: 0; }
+  .site-nav-item:first-child > .site-nav-link,
+  .site-nav-item:first-child > .site-nav-parent { border-top: 0; }
+  .site-nav-actions { width: 100%; box-sizing: border-box; align-items: center; }
+  .site-nav-actions .btn { flex: 1 1 auto; min-height: 44px; white-space: nowrap; border-radius: var(--radius-pill); }
+  .site-nav-actions .btn.btn-call { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+}

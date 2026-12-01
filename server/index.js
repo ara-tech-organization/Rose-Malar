@@ -26,6 +26,8 @@ const {
   SMTP_USER,
   SMTP_PASS,
   MAIL_FROM,
+  MAIL_API_URL,
+  MAIL_API_KEY,
   PORT = 4000,
   CORS_ORIGINS = 'http://localhost:5173',
   STORAGE_URL = 'https://storage.discovertechnologies.co',
@@ -155,7 +157,21 @@ const mailer = SMTP_HOST
     })
   : null
 const maskEmail = (e) => (e ? e.replace(/^(.).*(@.*)$/, (_, a, d) => `${a}***${d}`) : null)
+// Mail through the PHP mail API (php/send-mail.php on a PHP host). Used first when MAIL_API_URL is set.
+async function viaMailApi(payload) {
+  const r = await fetch(MAIL_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': MAIL_API_KEY || '' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(20000),
+  })
+  let j = {}
+  try { j = await r.json() } catch { /* not JSON */ }
+  if (!r.ok || !j.success) throw new Error(j.message || `Mail API answered ${r.status}`)
+  return { sent: true }
+}
 async function sendMail(to, subject, text, extra = {}) {
+  if (MAIL_API_URL) return viaMailApi({ type: 'plain', to, subject, text })
   if (mailer) {
     await mailer.sendMail({ from: MAIL_FROM || SMTP_USER, to, subject, text, ...extra })
     return { sent: true }
@@ -171,6 +187,9 @@ async function notifyEnquiry(doc, to) {
   const when = new Date(doc.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
   const text = `New membership enquiry\n\n${rows.map(([k, v]) => `${k}: ${v || '-'}`).join('\n')}\n\nReceived: ${when}\nYou can also see it in the Rose Malar admin dashboard (Form entries).`
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><h2 style="color:#5c1952;margin:0 0 12px">New membership enquiry</h2><table style="border-collapse:collapse;width:100%">${rows.map(([k, v]) => `<tr><td style="padding:8px 12px;border:1px solid #eadbe6;background:#fbf3f8;font-weight:bold;width:160px">${esc(k)}</td><td style="padding:8px 12px;border:1px solid #eadbe6;white-space:pre-wrap">${esc(v) || '-'}</td></tr>`).join('')}</table><p style="color:#79647a;font-size:13px">Received ${esc(when)}. Reply to this email to answer the person directly. It is also saved in the admin dashboard (Form entries).</p></div>`
+  if (MAIL_API_URL) {
+    return viaMailApi({ type: 'enquiry', to, name: doc.name, mobile: doc.mobile, email: doc.email, state: doc.state, district: doc.district, location: doc.location, interest: doc.interest, message: doc.message, source: 'Website Form' })
+  }
   return sendMail(to, `New enquiry from ${doc.name} (${doc.interest || 'General'})`, text, { html, replyTo: doc.email })
 }
 const oid = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : null)
@@ -428,6 +447,9 @@ app.post('/api/submissions', limit('submit', 5, 10 * 60 * 1000), async (req, res
   }
   if (!doc.name || !doc.mobile || !/^\S+@\S+\.\S+$/.test(doc.email)) {
     return res.status(400).json({ error: 'Please fill in name, mobile and a valid email' })
+  }
+  if (doc.name.length < 2 || !/^\+?[\d\s-]{10,15}$/.test(doc.mobile)) {
+    return res.status(400).json({ error: 'Please check the name and the mobile number' })
   }
   const { insertedId } = await subCol.insertOne(doc)
   broadcast({ type: 'submission' })

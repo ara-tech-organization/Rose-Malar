@@ -74,6 +74,8 @@ export default function MenuManager() {
   const stored = saved.lists?.menu
   const items = Array.isArray(stored) ? stored : DEFAULT_MENU
   const [modal, setModal] = useState(null) // { pi, ci, item, isNew, isChild }
+  const [drag, setDrag] = useState(null) // { kind: 'top' | 'kid', p, i }
+  const [over, setOver] = useState(null) // { kind, p, i }
 
   async function commit(next, message) {
     try {
@@ -84,11 +86,39 @@ export default function MenuManager() {
       throw e
     }
   }
-  const swap = (arr, i, d) => {
+  const moveTo = (arr, from, to) => {
     const next = [...arr]
-    ;[next[i], next[i + d]] = [next[i + d], next[i]]
+    const [m] = next.splice(from, 1)
+    next.splice(to, 0, m)
     return next
   }
+  const same = (a, b) => a && b && a.kind === b.kind && a.p === b.p
+  const dragProps = (kind, p, i) => ({
+    draggable: true,
+    onDragStart: (e) => {
+      e.stopPropagation()
+      e.dataTransfer.effectAllowed = 'move'
+      e.dataTransfer.setData('text/plain', `${kind}-${p}-${i}`)
+      setDrag({ kind, p, i })
+    },
+    onDragOver: (e) => {
+      if (!same(drag, { kind, p })) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (over?.i !== i || over?.kind !== kind || over?.p !== p) setOver({ kind, p, i })
+    },
+    onDrop: (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const from = drag?.i
+      setDrag(null)
+      setOver(null)
+      if (from === undefined || from === i || !same(drag, { kind, p })) return
+      if (kind === 'top') commit(moveTo(items, from, i), 'Menu order updated').catch(() => {})
+      else commit(items.map((x, xi) => (xi === p ? { ...x, children: moveTo(x.children, from, i) } : x)), 'Sub menu order updated').catch(() => {})
+    },
+    onDragEnd: () => { setDrag(null); setOver(null) },
+  })
 
   async function onSave(item) {
     const { pi, ci, isChild, isNew } = modal
@@ -116,8 +146,6 @@ export default function MenuManager() {
       commit(items.map((x, i) => (i === pi ? { ...x, children: x.children.filter((_, j) => j !== ci) } : x)), 'Sub menu item deleted').catch(() => {})
     }
   }
-  const moveTop = (i, d) => commit(swap(items, i, d), 'Menu order updated').catch(() => {})
-  const moveChild = (pi, ci, d) => commit(items.map((x, i) => (i === pi ? { ...x, children: swap(x.children, ci, d) } : x)), 'Sub menu order updated').catch(() => {})
   const reset = async () => {
     if (!(await ask({ title: 'Go back to the original menu?', message: 'Your menu changes will be lost.', confirmText: 'Restore original' }))) return
     const lists = { ...saved.lists }
@@ -137,14 +165,13 @@ export default function MenuManager() {
 
       <ul className="ad-menu">
         {items.map((it, i) => (
-          <li key={it.id} className="ad-menu-item">
+          <li key={it.id} className={`ad-menu-item ${drag?.kind === 'top' && drag.i === i ? 'is-dragging' : ''} ${over?.kind === 'top' && over.i === i && drag?.i !== i ? (drag.i < i ? 'is-over-after' : 'is-over-before') : ''}`} {...dragProps('top', 0, i)}>
             <div className="ad-menu-row">
+              <span className="ad-menu-grip" title="Drag to move"><Icon name="grip" size={18} /></span>
               <span className="ad-menu-no">{i + 1}</span>
               <span className="ad-menu-text"><strong>{it.label}</strong><em className="ad-menu-link">{it.to || 'Sub menu only'}</em>{!!it.children?.length && <span className="ad-menu-count">{it.children.length} sub</span>}</span>
               <span className="ad-rowactions">
                 <button type="button" className="ad-btn ad-menu-sub" onClick={() => setModal({ pi: i, isNew: true, isChild: true, item: { id: uid(), label: '', to: '' } })}><Icon name="plus" size={14} /> Sub menu</button>
-                <button type="button" className="ad-iconbtn" disabled={i === 0} onClick={() => moveTop(i, -1)} aria-label="Move up" title="Move up"><Icon name="up" size={16} /></button>
-                <button type="button" className="ad-iconbtn" disabled={i === items.length - 1} onClick={() => moveTop(i, 1)} aria-label="Move down" title="Move down"><Icon name="down" size={16} /></button>
                 <button type="button" className="ad-iconbtn ad-iconbtn--edit" onClick={() => setModal({ pi: i, isNew: false, isChild: false, item: it })} aria-label="Edit" title="Edit"><Icon name="edit" size={16} /></button>
                 <button type="button" className="ad-iconbtn ad-iconbtn--danger" onClick={() => removeTop(i)} aria-label="Delete" title="Delete"><Icon name="trash" size={16} /></button>
               </span>
@@ -152,12 +179,11 @@ export default function MenuManager() {
             {!!it.children?.length && (
               <ul className="ad-menu-kids">
                 {it.children.map((k, j) => (
-                  <li key={k.id} className="ad-menu-row ad-menu-row--kid">
+                  <li key={k.id} className={`ad-menu-row ad-menu-row--kid ${drag?.kind === 'kid' && drag.p === i && drag.i === j ? 'is-dragging' : ''} ${over?.kind === 'kid' && over.p === i && over.i === j && drag?.i !== j ? (drag.i < j ? 'is-over-after' : 'is-over-before') : ''}`} {...dragProps('kid', i, j)}>
+                    <span className="ad-menu-grip" title="Drag to move"><Icon name="grip" size={16} /></span>
                     <span className="ad-menu-no ad-menu-no--kid">↳</span>
                     <span className="ad-menu-text"><strong>{k.label}</strong><em className="ad-menu-link">{k.to}</em></span>
                     <span className="ad-rowactions">
-                      <button type="button" className="ad-iconbtn" disabled={j === 0} onClick={() => moveChild(i, j, -1)} aria-label="Move up" title="Move up"><Icon name="up" size={16} /></button>
-                      <button type="button" className="ad-iconbtn" disabled={j === it.children.length - 1} onClick={() => moveChild(i, j, 1)} aria-label="Move down" title="Move down"><Icon name="down" size={16} /></button>
                       <button type="button" className="ad-iconbtn ad-iconbtn--edit" onClick={() => setModal({ pi: i, ci: j, isNew: false, isChild: true, item: k })} aria-label="Edit" title="Edit"><Icon name="edit" size={16} /></button>
                       <button type="button" className="ad-iconbtn ad-iconbtn--danger" onClick={() => removeChild(i, j)} aria-label="Delete" title="Delete"><Icon name="trash" size={16} /></button>
                     </span>

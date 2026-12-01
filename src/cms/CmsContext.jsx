@@ -140,6 +140,20 @@ export function CmsProvider({ children }) {
     document.head.appendChild(st)
     const block = (e) => {
       if (e.target.closest('a,button,form')) e.preventDefault() // view only: no navigating or submitting
+      // phone preview: a click on a menu link opens that page in the dashboard editor
+      const a = e.target.closest('a[href]')
+      if (a && window.name === 'rm-preview' && window.parent !== window) {
+        try {
+          const u = new URL(a.href, window.location.href)
+          if (u.origin === window.location.origin) {
+            const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+            const path = u.pathname.startsWith(base) ? u.pathname.slice(base.length) || '/' : u.pathname
+            window.parent.postMessage({ type: 'rm-goto', path: path.replace(/(.)\/$/, '$1') }, window.location.origin)
+          }
+        } catch {
+          /* not a normal link */
+        }
+      }
     }
     document.addEventListener('click', block, true)
     document.addEventListener('submit', block, true)
