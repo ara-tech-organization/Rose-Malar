@@ -1,17 +1,14 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Reveal from '../../components/Reveal'
 import CustomSelect from '../../components/CustomSelect'
+import { api } from '../../cms/api'
+import { useCmsSetting } from '../../cms/CmsContext'
+import { DEFAULT_INTERESTS } from '../../data/formDefaults'
 import './MembershipForm.css'
 
-const INTERESTS = [
-  'Membership',
-  'Savings',
-  'Recurring Deposit',
-  'Fixed Deposit',
-  'Loan',
-  'Housing Finance',
-  'General Enquiry',
-]
+const INTERESTS = DEFAULT_INTERESTS
+const NONE = {}
 
 const INITIAL_FORM = {
   name: '',
@@ -25,18 +22,34 @@ const INITIAL_FORM = {
 }
 
 export default function MembershipForm() {
+  const navigate = useNavigate()
+  const settings = useCmsSetting('settings', NONE)
+  const cfg = settings.form || {}
+  const interests = cfg.interests?.length ? cfg.interests : INTERESTS
+  const enabled = cfg.enabled !== false
   const [form, setForm] = useState(INITIAL_FORM)
-  const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const interest = interests.includes(form.interest) ? form.interest : interests[0]
 
   function handleChange(event) {
     const { name, value } = event.target
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setSubmitted(true)
-    setForm(INITIAL_FORM)
+    setSending(true)
+    setError('')
+    try {
+      await api('/submissions', { method: 'POST', body: { ...form, interest } })
+      setForm(INITIAL_FORM)
+      navigate('/thankyou', { state: { name: form.name } })
+    } catch {
+      setError('Sorry, we could not send your enquiry just now. Please try again, or call us.')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -57,6 +70,12 @@ export default function MembershipForm() {
         </Reveal>
 
         <Reveal>
+          {!enabled ? (
+            <div className="membership-form-card">
+              <h3>Online enquiries are paused</h3>
+              <p>We are not taking online enquiries right now. Please call us or visit your nearest branch.</p>
+            </div>
+          ) : (
           <form className="membership-form-card" onSubmit={handleSubmit}>
             <h3>Membership Enquiry Form</h3>
 
@@ -89,9 +108,9 @@ export default function MembershipForm() {
                 <CustomSelect
                   label="Interested In"
                   name="interest"
-                  value={form.interest}
+                  value={interest}
                   onChange={handleChange}
-                  options={INTERESTS}
+                  options={interests}
                 />
               </div>
             </div>
@@ -102,17 +121,14 @@ export default function MembershipForm() {
             </label>
 
             <div className="membership-form-footer">
-              <button type="submit" className="btn btn-primary">
-                Submit Enquiry
+              <input type="text" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" value={form.website || ''} onChange={handleChange} style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
+              <button type="submit" className="btn btn-primary" disabled={sending}>
+                {sending ? 'Sending…' : 'Submit Enquiry'}
               </button>
-              {submitted && (
-                <p className="membership-form-success">
-                  Thank you — a member of the Rose Malar team will get in touch
-                  with you shortly.
-                </p>
-              )}
+              {error && <p className="membership-form-success" role="alert" style={{ color: '#b3261e' }}>{error}</p>}
             </div>
           </form>
+          )}
         </Reveal>
       </div>
     </section>

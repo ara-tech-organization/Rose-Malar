@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import Reveal from '../../components/Reveal'
 import { GROUPS, PHOTOS } from '../../data/gallery'
+import { useCmsList } from '../../cms/CmsContext'
 import './PhotoGallery.css'
 
+const GALLERY_IMAGES = ['src']
+const ALL = { id: 'all', label: 'All' }
+const GROUP_DEFAULTS = GROUPS.filter((g) => g.id !== 'all')
+
 export default function PhotoGallery() {
+  const photos = useCmsList('gallery', PHOTOS, GALLERY_IMAGES)
+  const groups = [ALL, ...useCmsList('groups', GROUP_DEFAULTS)]
   const [group, setGroup] = useState('all')
   const [open, setOpen] = useState(null)
 
-  const visible = group === 'all' ? PHOTOS : PHOTOS.filter((p) => p.group === group)
+  const visible = group === 'all' || !groups.some((g) => g.id === group) ? photos : photos.filter((p) => p.group === group)
 
   useEffect(() => {
     if (!open) return undefined
@@ -34,8 +41,8 @@ export default function PhotoGallery() {
         </Reveal>
 
         <Reveal>
-          <div className="gallery-filters" role="group" aria-label="Filter photos">
-            {GROUPS.map((g) => (
+          <div className="gallery-filters" data-cms-list role="group" aria-label="Filter photos">
+            {groups.map((g) => (
               <button
                 key={g.id}
                 type="button"
@@ -50,7 +57,7 @@ export default function PhotoGallery() {
         </Reveal>
 
         <Reveal>
-          <ul className="gallery-wall">
+          <ul className="gallery-wall" data-cms-list>
             {visible.map((photo) => (
               <li key={photo.id} className="gallery-item">
                 <button type="button" className="gallery-polaroid" onClick={() => setOpen(photo)}>

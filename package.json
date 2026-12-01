@@ -4,16 +4,27 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "upload-assets": "node scripts/upload-assets.mjs",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server": "node server/index.js"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.19.15",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongodb": "^7.9.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2"
+    "react-router-dom": "^7.18.2",
+    "write-excel-file": "^4.1.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

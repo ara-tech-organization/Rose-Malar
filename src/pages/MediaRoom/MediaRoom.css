@@ -35,3 +35,10 @@
   color: var(--text-muted);
   font-size: 0.9rem;
 }
+
+.press-list { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 16px; max-width: 760px; }
+.press-item { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 22px 24px; box-shadow: var(--shadow-card); }
+.press-item time { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-magenta); }
+.press-item h3 { margin: 6px 0 8px; }
+.press-item p { margin: 0 0 10px; color: var(--text-muted); }
+.press-item a { font-weight: 600; color: var(--blue-700); }

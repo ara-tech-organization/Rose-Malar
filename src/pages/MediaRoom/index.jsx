@@ -1,8 +1,12 @@
 import Reveal from '../../components/Reveal'
 import WatchStory from '../Home/WatchStory'
+import { useCmsList } from '../../cms/CmsContext'
+
+const NO_PRESS = []
 import './MediaRoom.css'
 
 export default function MediaRoom() {
+  const press = useCmsList('press', NO_PRESS)
   return (
     <>
       <WatchStory />
@@ -20,7 +24,24 @@ export default function MediaRoom() {
             </div>
           </Reveal>
 
-          <Reveal>
+          {press.length > 0 && (
+            <Reveal>
+              <ul className="press-list" data-cms-list>
+                {press.map((item) => (
+                  <li key={item.id || item.title} className="press-item">
+                    {item.date && <time>{item.date}</time>}
+                    <h3>{item.title}</h3>
+                    {item.summary && <p>{item.summary}</p>}
+                    {item.link && (
+                      <a href={item.link} target="_blank" rel="noopener noreferrer">Read more</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          )}
+
+          {press.length === 0 && <Reveal>
             <div className="press-empty">
               <span className="press-empty-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
@@ -37,7 +58,7 @@ export default function MediaRoom() {
               <h3>No announcements yet</h3>
               <p>Check back soon, or write to us for media enquiries.</p>
             </div>
-          </Reveal>
+          </Reveal>}
         </div>
       </section>
     </>

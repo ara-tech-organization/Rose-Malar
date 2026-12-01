@@ -1,0 +1,46 @@
+/* Media picker pop-up (used by the dashboard) and the highlight flash used by the phone preview */
+.cms-btn { border: 0; border-radius: 10px; padding: 9px 15px; font: 600 13px var(--font-body); cursor: pointer; background: #fbe6f2; color: #3c1035; }
+.cms-btn.primary { background: linear-gradient(135deg, #8a2a74, #5c1952); color: #fff; }
+.cms-modal-bg { position: fixed; inset: 0; z-index: 10000; background: rgba(33, 19, 32, .55); display: grid; place-items: center; padding: 16px; }
+.cms-modal { background: #fff; color: #211320; border-radius: 20px; width: min(760px, 100%); max-height: 88vh; overflow: auto; padding: 20px; font: 400 14px var(--font-body); box-shadow: 0 30px 80px rgba(33, 19, 32, .4); }
+.cms-modal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.cms-modal h3 { margin: 0; color: #5c1952; }
+.cms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+.cms-thumb { border: 2px solid transparent; border-radius: 12px; padding: 0; background: #fbf3f8; cursor: pointer; overflow: hidden; text-align: left; }
+.cms-thumb:hover { border-color: #9c2f74; }
+.cms-thumb img, .cms-thumb video { width: 100%; height: 90px; object-fit: cover; display: block; }
+.cms-thumb span { display: block; padding: 4px 6px; font-size: 11px; color: #79647a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cms-err { color: #b3261e; font-size: 13px; margin: 8px 0 0; }
+
+.cms-flash { animation: cms-flash 2s ease-out; border-radius: 6px; }
+@keyframes cms-flash {
+  0%, 55% { outline: 3px solid #1fa6dd; outline-offset: 5px; background-color: rgba(31, 166, 221, .14); }
+  100% { outline: 3px solid transparent; outline-offset: 5px; background-color: transparent; }
+}
+
+/* Media picker redesign */
+.cms-modal.mp{padding:0;width:min(820px,100%);display:flex;flex-direction:column;overflow:hidden}
+.mp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px 14px;margin:0!important;border-bottom:1px solid #f1e4ec}
+.mp-head h3{font-size:19px}
+.mp-head p{margin:4px 0 0;font-size:13px;color:#79647a}
+.mp-x{width:36px;height:36px;border:0;border-radius:50%;background:#fbe6f2;color:#3c1035;font-size:22px;line-height:1;cursor:pointer;flex:none}
+.mp-x:hover{background:#f6cfe4}
+.mp-body{padding:18px 24px 24px;overflow:auto;display:grid;gap:14px;align-content:start}
+.mp-drop{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:24px 16px;border:2px dashed #e2c1d4;border-radius:16px;background:#fdf7fa;cursor:pointer;transition:.15s}
+.mp-drop:hover,.mp-drop.is-over{border-color:#9c2f74;background:#fbeaf3}
+.mp-drop.is-busy{opacity:.6;pointer-events:none}
+.mp-drop-ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#8a2a74,#5c1952);box-shadow:0 8px 18px rgba(92,25,82,.25);margin-bottom:6px}
+.mp-drop strong{font-size:14.5px;color:#3c1035}.mp-drop small{font-size:12px;color:#79647a}
+.mp-link{display:flex;gap:8px}
+.mp-link input{flex:1;min-width:0;height:42px;border:1px solid #ecd6e4;border-radius:12px;padding:0 14px;font:inherit;background:#fff}
+.mp-link input:focus{outline:0;border-color:#9c2f74}
+.mp-link .cms-btn{height:42px;padding:0 18px}.mp-link .cms-btn:disabled{opacity:.45;cursor:not-allowed}
+.mp-lib-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px;padding-top:14px;border-top:1px solid #f1e4ec}
+.mp-lib-head h4{margin:0;font-size:15px;color:#3c1035}.mp-lib-head small{color:#79647a}
+.mp-grid{margin-top:0!important;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important;gap:12px!important}
+.mp-grid .cms-thumb{border-radius:14px;border:1px solid #f1e4ec;background:#fff}
+.mp-grid .cms-thumb:hover{border-color:#9c2f74;box-shadow:0 8px 20px rgba(92,25,82,.15)}
+.mp-grid .cms-thumb img,.mp-grid .cms-thumb video{height:104px}
+.mp-grid .cms-thumb span{padding:7px 9px;font-size:11.5px}
+.mp-note,.mp-empty{color:#79647a;font-size:13px;margin:0}
+.mp-empty{text-align:center;padding:14px 0 4px}

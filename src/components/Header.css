@@ -299,3 +299,29 @@
     animation: none;
   }
 }
+
+/* ---- menu items with sub menus ---- */
+.site-nav-item { display: inline-flex; position: relative; }
+.site-nav-parent { display: inline-flex; align-items: center; gap: 2px; }
+.site-nav-link--button { background: none; border: 0; cursor: pointer; font-family: inherit; }
+.site-nav-caret { display: inline-grid; place-items: center; width: 22px; height: 22px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); border-radius: 6px; transition: transform 0.2s ease, color 0.2s; }
+.site-nav-item.has-sub:hover .site-nav-caret, .site-nav-item.is-open .site-nav-caret { color: var(--blue-500); }
+.site-subnav { list-style: none; margin: 0; padding: 8px; min-width: 220px; position: absolute; left: -12px; top: 100%; z-index: 40; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 18px 40px rgba(60, 16, 53, 0.16); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s; }
+.site-subnav-link { display: block; padding: 10px 14px; border-radius: 10px; color: var(--text); font-size: 0.86rem; font-weight: 500; white-space: nowrap; }
+.site-subnav-link:hover { background: var(--blue-100); color: var(--blue-900); text-decoration: none; }
+.site-subnav-link--active { color: var(--blue-500); font-weight: 600; }
+@media (min-width: 1380px) {
+  .site-nav-item.has-sub:hover .site-subnav, .site-nav-item.has-sub:focus-within .site-subnav, .site-nav-item.is-open .site-subnav { opacity: 1; visibility: visible; transform: none; }
+  .site-nav-item.is-open .site-nav-caret { transform: rotate(180deg); }
+}
+@media (max-width: 1379px) {
+  .site-nav-open { max-height: 80vh; overflow-y: auto; }
+  .site-nav-item { display: block; width: 100%; }
+  .site-nav-parent { display: flex; width: 100%; align-items: stretch; border-top: 1px solid var(--border); }
+  .site-nav-parent .site-nav-link { border-top: 0; flex: 1; text-align: left; }
+  .site-nav-caret { width: 56px; height: auto; border-radius: 0; }
+  .site-nav-item.is-open .site-nav-caret { transform: rotate(180deg); }
+  .site-subnav { position: static; display: none; opacity: 1; visibility: visible; transform: none; box-shadow: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface); padding: 4px 0; }
+  .site-nav-item.is-open .site-subnav { display: block; }
+  .site-subnav-link { padding: 12px 24px 12px 40px; border-radius: 0; }
+}

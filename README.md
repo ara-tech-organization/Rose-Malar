@@ -1,16 +1,57 @@
-# React + Vite
+# Rose Malar website + admin dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite site with a WordPress-style admin dashboard backed by MongoDB.
 
-Currently, two official plugins are available:
+## Run it locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You need Node 20+ and the `.env` file in the project root (copy `.env.example` and fill it in).
 
-## React Compiler
+```bash
+npm install
+npm run server     # terminal 1: API on http://localhost:4000
+npm run dev        # terminal 2: site on http://localhost:5173/Rose-Malar-New/
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Website: http://localhost:5173/Rose-Malar-New/
+- **Admin dashboard: http://localhost:5173/Rose-Malar-New/admin**
 
-## Expanding the ESLint configuration
+On the first start the server creates the admin user from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`.
+After that the password lives (hashed) in MongoDB; change it under **Settings** in the dashboard.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## What the dashboard controls
+
+| Section | What it does |
+| --- | --- |
+| Visual editor | The live site inside the dashboard. Click any text, link, photo or video, change it, press **Save changes**. |
+| Text, links & images | Every change made in the editor, to edit again or restore the original. |
+| Media library | Upload photos/videos (max 15 MB) to use anywhere. |
+| Photo gallery | Add, reorder and delete gallery photos and categories. |
+| Board & advisors | Add, edit and reorder the people on the Governance and Home pages. |
+| Press & news | Announcements listed on the Media Room page. |
+| Form entries | Membership form submissions, with status (new / contacted / closed), delete and CSV export. |
+
+You can also visit any page of the site while signed in and use the **Edit this page** button.
+
+## How it works
+
+- `server/index.js`: Express API. Everything is stored in **one MongoDB collection**
+  (`rosemalar_cms` in database `rosemalar`), with documents told apart by `kind`
+  (`admin`, `site`, `media`, `submission`).
+- `src/cms/`: loads the saved content and applies it to the rendered pages
+  (`dom.js`), plus the in-page editor. Text is matched by its original wording, so the same
+  sentence shown in two places is changed in both unless you tick “Change on this page only”.
+- `src/admin/`: the dashboard.
+- If the API is unreachable the public site simply shows its built-in content.
+
+## Deploying
+
+The public site is static (GitHub Pages) but the dashboard needs the API running somewhere that supports Node
+(Render, Railway, a VPS, ...):
+
+1. Deploy the repo's `server/` with the variables from `.env.example`
+   (`CORS_ORIGINS` must include the site's origin, e.g. `https://<user>.github.io`).
+2. Build the site with `VITE_API_URL=https://your-api-host` (add it as a repository variable and pass it to the
+   build step in `.github/workflows/deploy.yml`).
+3. In MongoDB Atlas, allow the API host's IP under Network Access.
+
+Never commit `.env`; it is git-ignored.

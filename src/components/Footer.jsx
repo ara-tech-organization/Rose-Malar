@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useCmsList } from '../cms/CmsContext'
 import logo from '../assets/Logo.png'
 import './Footer.css'
 
@@ -40,8 +41,12 @@ const FOOTER_COLUMNS = [
   { heading: 'Connect', links: CONNECT_LINKS },
 ]
 
+const NONE = []
+const isExternal = (to) => /^(https?:|mailto:|tel:)/.test(to || '')
+
 export default function Footer() {
   const year = new Date().getFullYear()
+  const extra = useCmsList('footerLinks', NONE)
 
   return (
     <footer className="site-footer">
@@ -67,6 +72,11 @@ export default function Footer() {
                   </span>
                 )
               )}
+              {extra.filter((l) => l.column === column.heading && l.label && l.to).map((l) => (
+                isExternal(l.to)
+                  ? <a key={l.id} data-cms-skip href={l.to} {...(/^https?:/.test(l.to) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
+                  : <Link key={l.id} data-cms-skip to={l.to}>{l.label}</Link>
+              ))}
             </nav>
           </div>
         ))}

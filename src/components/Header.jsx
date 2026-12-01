@@ -1,18 +1,28 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { useCmsList } from '../cms/CmsContext'
+import { DEFAULT_MENU } from '../data/menu'
 import logo from '../assets/Logo.png'
 import './Header.css'
 
-const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/about', label: 'About' },
-  { to: '/products', label: 'Products' },
-  { to: '/impact', label: 'Impact' },
-  { to: '/leadership', label: 'Governance' },
-  { to: '/photo-gallery', label: 'Photo Gallery' },
-  { to: '/media-room', label: 'Media Room' },
-  { to: '/contact', label: 'Contact' },
-]
+const isExternal = (to) => /^(https?:|mailto:|tel:)/.test(to || '')
+
+function MenuLink({ item, className, activeClass, onClick }) {
+  if (isExternal(item.to)) {
+    const web = /^https?:/.test(item.to)
+    return <a className={className} href={item.to} onClick={onClick} {...(web ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{item.label}</a>
+  }
+  return (
+    <NavLink
+      to={item.to || '/'}
+      end={item.to === '/'}
+      className={({ isActive }) => `${className} ${isActive ? activeClass : ''}`}
+      onClick={onClick}
+    >
+      {item.label}
+    </NavLink>
+  )
+}
 
 function PhoneIcon() {
   return (
@@ -30,6 +40,12 @@ function PhoneIcon() {
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [openSub, setOpenSub] = useState(null)
+  const menu = useCmsList('menu', DEFAULT_MENU)
+  const closeAll = () => {
+    setMenuOpen(false)
+    setOpenSub(null)
+  }
 
   return (
     <header className="site-header">
@@ -58,17 +74,36 @@ export default function Header() {
         </button>
 
         <nav className={`site-nav ${menuOpen ? 'site-nav-open' : ''}`}>
-          {NAV_LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.to === '/'}
-              className={({ isActive }) => `site-nav-link ${isActive ? 'site-nav-link--active' : ''}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              {link.label}
-            </NavLink>
-          ))}
+          {menu.map((item) => {
+            const kids = item.children || []
+            if (!kids.length) {
+              return (
+                <span key={item.id} className="site-nav-item" data-cms-skip>
+                  <MenuLink item={item} className="site-nav-link" activeClass="site-nav-link--active" onClick={closeAll} />
+                </span>
+              )
+            }
+            const open = openSub === item.id
+            return (
+              <div key={item.id} className={`site-nav-item has-sub ${open ? 'is-open' : ''}`} data-cms-skip>
+                <div className="site-nav-parent">
+                  {item.to ? (
+                    <MenuLink item={item} className="site-nav-link" activeClass="site-nav-link--active" onClick={closeAll} />
+                  ) : (
+                    <button type="button" className="site-nav-link site-nav-link--button" onClick={() => setOpenSub(open ? null : item.id)}>{item.label}</button>
+                  )}
+                  <button type="button" className="site-nav-caret" aria-label={`Show ${item.label} sub menu`} aria-expanded={open} onClick={() => setOpenSub(open ? null : item.id)}>
+                    <svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                </div>
+                <ul className="site-subnav">
+                  {kids.map((kid) => (
+                    <li key={kid.id}><MenuLink item={kid} className="site-subnav-link" activeClass="site-subnav-link--active" onClick={closeAll} /></li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
 
           <div className="site-nav-actions">
             <a href="tel:+914146240683" className="btn btn-outline--dark btn-sm btn-call" aria-label="Call us">

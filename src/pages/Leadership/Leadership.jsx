@@ -1,5 +1,8 @@
 import Reveal from '../../components/Reveal'
-import { BOARD, ADVISORS } from '../../data/people'
+import { BOARD as DEFAULT_BOARD, ADVISORS as DEFAULT_ADVISORS } from '../../data/people'
+import { useCmsList } from '../../cms/CmsContext'
+
+const PHOTO = ['photo']
 import './Leadership.css'
 
 const ACCENTS = ['teal', 'magenta', 'indigo', 'coral']
@@ -107,6 +110,8 @@ const PRIORITIES = [
 ]
 
 export default function Leadership() {
+  const BOARD = useCmsList('board', DEFAULT_BOARD, PHOTO)
+  const ADVISORS = useCmsList('advisors', DEFAULT_ADVISORS, PHOTO)
   return (
     <>
       <section id="leadership" className="section section--surface gov-hero">
@@ -140,8 +145,8 @@ export default function Leadership() {
           </Reveal>
 
           <Reveal>
-            <div className="board-layout">
-              {[BOARD.find((m) => m.chair), ...BOARD.filter((m) => !m.chair)].map((member) => (
+            <div className="board-layout" data-cms-list>
+              {[...BOARD.filter((m) => m.chair), ...BOARD.filter((m) => !m.chair)].map((member) => (
                 <div key={member.name} className={`board-card ${member.chair ? 'board-card--chair' : ''}`}>
                   <img
                     className="board-card-photo"
@@ -176,7 +181,7 @@ export default function Leadership() {
           </Reveal>
 
           <Reveal>
-            <div className="advisor-grid">
+            <div className="advisor-grid" data-cms-list>
               {ADVISORS.map((advisor) => (
                 <div key={advisor.name} className="advisor-card">
                   <img
