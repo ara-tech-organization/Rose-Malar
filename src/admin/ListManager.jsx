@@ -175,7 +175,7 @@ export default function ListManager({ name }) {
             <tbody>
               {rows.map(({ item, index }) => (
                 <tr key={item.id || index} onClick={() => setModal({ index, item })}>
-                  <td className="ad-col-no">{index + 1}</td>
+                  <td className="ad-col-no"><span className="ad-ce-no">{index + 1}</span></td>
                   <td>
                     <span className="ad-person">
                       {config.image && (item[config.image] ? <img className="ad-rowimg" src={item[config.image]} alt="" /> : <i className="ad-person-ico"><Icon name="image" size={16} /></i>)}

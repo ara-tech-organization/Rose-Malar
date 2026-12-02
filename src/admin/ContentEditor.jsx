@@ -18,6 +18,7 @@ import Scanner from './PageScanner'
 const tabOf = (slug) => (slug === '' ? 'home' : slug.replace(/^__/, ''))
 const slugOf = (tab) => PAGES.find((p) => tabOf(p[0]) === tab)?.[0]
 const LAST_TAB = 'rm_ce_tab'
+const PAGE_ICON = { '': 'home', about: 'info', products: 'wallet', impact: 'chart', leadership: 'users', 'photo-gallery': 'image', 'media-room': 'news', contact: 'mail', thankyou: 'check', __header: 'edit', __footer: 'edit' }
 
 // Texts that sit together on the page (a title and its description, a card, a footer column)
 // share one box, in page order.
@@ -188,6 +189,9 @@ export default function ContentEditor() {
   const [sectionModal, setSectionModal] = useState(null) // { item, isNew }
   const [dragId, setDragId] = useState(null)
   const [overSlot, setOverSlot] = useState(null)
+  const [openSec, setOpenSec] = useState({}) // sections opened, by id (folded by default)
+  const secKey = (id) => `${slug}:${id}`
+  const fold = (id) => setOpenSec((m) => ({ ...m, [secKey(id)]: isShut(id) }))
   const [undo, setUndo] = useState(null) // { sections, order, label } = how things were before the last move
   const previewRef = useRef(null)
   const path = PAGES.find((p) => p[0] === slug)[2]
@@ -219,6 +223,18 @@ export default function ContentEditor() {
       }))
       .filter((s) => s.texts.length + s.images.length + s.links.length)
   }, [scan, slug, q, content.texts])
+
+  // what you changed, so the page can show a summary and mark edited sections
+  const editedOf = (sec) =>
+    sec.texts.filter((t) => (content.texts[pageKey(path, t.key)] ?? content.texts[t.key] ?? t.key) !== t.key).length
+    + sec.images.filter((t) => (content.images[t.key] || t.original) !== t.original).length
+    + sec.links.filter((t) => (content.links[t.key] ?? t.key) !== t.key).length
+  const isShut = (id) => {
+    if (q.trim()) return false
+    const k = secKey(id)
+    if (k in openSec) return !openSec[k]
+    return id !== ordered.find((o) => o.s)?.s.id // first section open by default
+  }
 
   // Unsaved typing shows up in the phone instantly; Save publishes it to everyone.
   const draftSig = useMemo(() => JSON.stringify([content.texts, content.links, content.images]), [content.texts, content.links, content.images])
@@ -281,6 +297,8 @@ export default function ContentEditor() {
         ...at('bottom').map((c) => ({ c })),
         ...customs.filter((c) => !['top', 'bottom'].includes(placeOf(c)) && !anchorSet.has(placeOf(c))).map((c) => ({ c })),
       ]
+  const anyOpen = sections.some((x) => !isShut(x.id))
+  const toggleAll = () => setOpenSec(Object.fromEntries(sections.map((x) => [secKey(x.id), !anyOpen])))
   const anchorOptions = mids.filter((s) => s.anchor).map((s) => ({ value: s.anchor, label: `After “${s.title}”` }))
   const placeLabel = (c) => {
     const p = placeOf(c)
@@ -423,9 +441,10 @@ export default function ContentEditor() {
 
   return (
     <>
-      <PageHead icon={slug.startsWith('__') ? 'edit' : 'globe'} title={heading} sub={subtitle}>
+      <PageHead icon={PAGE_ICON[slug] || 'globe'} title={heading} sub={subtitle}>
         <div className="ad-ce-tools ad-ce-tools--head">
           <label className="ad-searchbox"><Icon name="search" size={16} /><input placeholder={`Search ${pageName.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          {!!sections.length && <button type="button" className="ad-btn" onClick={toggleAll}><Icon name="down" size={16} /> {anyOpen ? 'Collapse all' : 'Expand all'}</button>}
           <button type="button" className={`ad-btn ${showPreview ? 'ad-btn--soft' : ''}`} onClick={() => setShowPreview(!showPreview)}><Icon name="phone" size={16} /> Phone preview</button>
           <button type="button" className="ad-btn" disabled={!scan} onClick={resetPage} title="Put this page back to the original website"><Icon name="undo" size={16} /> Reset</button>
           <button type="button" className="ad-btn ad-btn--primary" disabled={!scan} hidden={shared} onClick={() => setSectionModal({ item: newSection(path), isNew: true })}><Icon name="plus" size={16} /> Add section</button>
@@ -484,25 +503,27 @@ export default function ContentEditor() {
               <div className={`ad-card-head ${canSort && o.s.anchor ? 'is-grab' : ''}`} draggable={canSort && !!o.s.anchor} onDragStart={(e) => startDrag(e, o.s.id)} onDragEnd={endDrag}>
                 <h2 className="ad-h2up">
                   {canSort && o.s.anchor && <span className="ad-grip" title="Hold and drag to move this section"><Icon name="grip" size={18} /></span>}
-                  <span className="ad-ce-no">{n + 1}</span>{o.s.title}
+                  <span className="ad-ce-no">{n + 1}</span><span className="ad-ce-title" onClick={() => fold(o.s.id)}>{o.s.title}</span>
                 </h2>
                 <span className="ad-actions">
                   {o.s.shared && <span className="ad-pill ad-pill--shared" title="Changes here appear on every page">On every page</span>}
+                  {editedOf(o.s) > 0 && <span className="ad-pill ad-pill--edited">{editedOf(o.s)} edited</span>}
                   <span className="ad-pill">{total(o.s)} {total(o.s) === 1 ? "field" : "fields"}</span>
+                  <button type="button" className={`ad-iconbtn ad-fold ${isShut(o.s.id) ? 'is-shut' : ''}`} aria-label={isShut(o.s.id) ? 'Open section' : 'Fold section'} title={isShut(o.s.id) ? 'Open' : 'Fold'} onClick={() => fold(o.s.id)}><Icon name="down" size={16} /></button>
                 </span>
               </div>
-              {groupTexts(o.s.texts).map((b, bi) => (
+              {!isShut(o.s.id) && groupTexts(o.s.texts).map((b, bi) => (
                 <div className="ad-blk" key={`${bi}-${b.rows[0].key}`}>
                   {b.rows.map((t) => <TextRow key={t.key} item={t} path={path} scope="all" content={content} edit={edit} onFocus={locate} />)}
                 </div>
               ))}
-              {o.s.images.length > 0 && (
+              {!isShut(o.s.id) && o.s.images.length > 0 && (
                 <div className="ad-blk">
                   <span className="ad-blk-title">Pictures &amp; videos</span>
                   <div className="ad-ci-grid">{o.s.images.map((t) => <ImageRow key={t.key} item={t} content={content} edit={edit} onPick={setPicker} onFocus={locate} />)}</div>
                 </div>
               )}
-              {o.s.links.length > 0 && (
+              {!isShut(o.s.id) && o.s.links.length > 0 && (
                 <div className="ad-blk">
                   <span className="ad-blk-title">Links</span>
                   {o.s.links.map((t) => <LinkRow key={t.key} item={t} content={content} edit={edit} onFocus={locate} />)}

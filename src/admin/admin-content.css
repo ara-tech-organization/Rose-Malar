@@ -607,3 +607,9 @@
 .ad-nav--sub.active .ad-newdot,.ad-nav--sub .ad-newdot{margin-right:10px}
 /* Whole website card: no line above the Save button */
 .seo-card-foot{border-top:0!important;padding-top:0!important;margin-top:18px!important}
+
+/* admin: no visible scroll bars (pages still scroll with the wheel, touch and keys) */
+html:has(.ad-root){scrollbar-width:none}
+html:has(.ad-root)::-webkit-scrollbar{display:none;width:0;height:0}
+.ad-root *{scrollbar-width:none}
+.ad-root *::-webkit-scrollbar{display:none;width:0;height:0}

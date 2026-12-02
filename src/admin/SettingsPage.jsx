@@ -10,9 +10,9 @@ import { useToast } from './Toast'
 
 function Block({ title, hint, children }) {
   return (
-    <section className="ad-card ad-card--big ad-sblock">
+    <section className="pg-set">
       <header><h2>{title}</h2>{hint && <p>{hint}</p>}</header>
-      {children}
+      <div className="pg-set-body">{children}</div>
     </section>
   )
 }
@@ -135,16 +135,13 @@ export default function SettingsPage({ user }) {
     <>
       <PageHead icon="gear" title="Settings" sub="Account, security, enquiry form and backup." />
 
-      <div className="ad-st">
-        <nav className="ad-st-nav" aria-label="Settings sections">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)}>
-              <span><Icon name={t.icon} size={18} /></span>
-              <div><strong>{t.label}</strong><small>{t.hint}</small></div>
-            </button>
-          ))}
-        </nav>
+      <nav className="pg-tabs" role="tablist" aria-label="Settings sections">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)}>{t.label}</button>
+        ))}
+      </nav>
 
+      <div className="pg-sets">
         <div className="ad-st-body">
           {tab === 'account' && (
             <>
@@ -195,7 +192,6 @@ export default function SettingsPage({ user }) {
 
           {tab === 'backup' && (
             <>
-              <div className="ad-fgrid">
                 <Block title="Download a backup" hint="Keep a copy of all your text, link, picture and list changes.">
                   <div className="ad-st-foot ad-st-foot--left"><button type="button" className="ad-btn ad-btn--primary" onClick={download}><Icon name="upload" size={16} /> Download a backup</button></div>
                 </Block>
@@ -203,7 +199,6 @@ export default function SettingsPage({ user }) {
                   <div className="ad-st-foot ad-st-foot--left"><button type="button" className="ad-btn" onClick={() => fileRef.current.click()}><Icon name="undo" size={16} /> Restore from a backup</button></div>
                   <input ref={fileRef} type="file" hidden accept="application/json,.json" onChange={restore} />
                 </Block>
-              </div>
               <p className="ad-set-hint">Files you uploaded to the Media library are not inside the backup file; they stay in the library.</p>
               <div className="ad-set-danger">
                 <div>

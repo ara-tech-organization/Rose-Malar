@@ -14,20 +14,11 @@ import './admin.css'
 import './admin-theme.css'
 import './admin-login.css'
 import './admin-content.css'
+import './admin-layout.css'
 
 const AdminCtx = createContext({ newCount: 0, refreshCount: () => {}, setUser: () => {}, logout: () => {} })
 // eslint-disable-next-line react-refresh/only-export-components
 export const useAdmin = () => useContext(AdminCtx)
-
-const RAMP = [[92, 25, 82], [196, 63, 150], [31, 166, 221]]
-const ramp = (t) => {
-  const k = t * (RAMP.length - 1)
-  const i = Math.min(RAMP.length - 2, Math.floor(k))
-  const f = k - i
-  return `rgb(${RAMP[i].map((v, j) => Math.round(v + (RAMP[i + 1][j] - v) * f)).join(',')})`
-}
-const WELCOME = [...'Welcome']
-const PETALS = [['8%', 0, 1], ['21%', 0.5, 0.7], ['34%', 0.2, 1.2], ['47%', 0.9, 0.8], ['61%', 0.3, 1.1], ['74%', 0.7, 0.75], ['88%', 0.1, 1]]
 
 function Login({ onLogin }) {
   const navigate = useNavigate()
@@ -100,8 +91,13 @@ function Login({ onLogin }) {
     try {
       const r = await api('/auth/login', { method: 'POST', body: f })
       setToken(r.token)
-      if (remember) localStorage.setItem('rm-remember-user', f.username)
-      else localStorage.removeItem('rm-remember-user')
+      if (remember) {
+        localStorage.setItem('rm-remember-user', f.username)
+        // ask the browser's own password manager to offer saving the password (never stored by this site)
+        if (window.PasswordCredential && navigator.credentials?.store) {
+          navigator.credentials.store(new window.PasswordCredential({ id: f.username, password: f.password, name: f.username })).catch(() => {})
+        }
+      } else localStorage.removeItem('rm-remember-user')
       window.dispatchEvent(new Event('rm-auth-changed'))
       setName(r.username)
       setOk(true)
@@ -239,13 +235,12 @@ function Login({ onLogin }) {
                 <span>Password</span>
                 <span className="lg-input">
                   <Icon name="lock" size={18} />
-                  <input id="rm-password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
+                  <input id="rm-password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
                   <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><Icon name="eye" size={18} /></button>
                 </span>
               </label>
               <div className="lg-row">
                 <label className="lg-remember"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Remember me</span></label>
-                <button type="button" className="lg-forgot" onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button>
               </div>
               {error && <p className="lg-error" role="alert"><Icon name="x" size={16} /> {error}</p>}
               <button className="lg-btn" disabled={busy}>
@@ -261,22 +256,18 @@ function Login({ onLogin }) {
 
       {ok && (
         <div className="lg-welcome" role="status" aria-live="polite">
-          <div className="lg-w-orbs" aria-hidden="true"><i className="lg-w-orb lg-w-o1" /><i className="lg-w-orb lg-w-o2" /><i className="lg-w-orb lg-w-o3" /></div>
-          <div className="lg-w-petals" aria-hidden="true">
-            {PETALS.map(([x, d, sc]) => <i key={x} className="lg-w-petal" style={{ '--x': x, '--d': `${d}s`, '--s': sc }} />)}
-          </div>
           <div className="lg-w-inner">
-            <span className="lg-w-badge">
+            <span className="lg-w-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><circle className="lg-w-ring-bg" cx="60" cy="60" r="54" /><circle className="lg-w-ring-fg" cx="60" cy="60" r="54" /></svg>
               <img src={logo} alt="" />
-              <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></b>
             </span>
-            <h1 className="lg-w-big" aria-label="Welcome">
-              {WELCOME.map((c, i) => (
-                <span key={i} style={{ color: ramp(i / (WELCOME.length - 1)), animationDelay: `${0.35 + i * 0.07}s` }}>{c}</span>
-              ))}
-            </h1>
-            <p className="lg-w-user"><i>{name.charAt(0).toUpperCase()}</i>{name.charAt(0).toUpperCase() + name.slice(1)}</p>
-            <p className="lg-w-open">Opening your dashboard<span className="lg-w-dots" aria-hidden="true"><i /><i /><i /></span></p>
+            <p className="lg-w-hi">Welcome back</p>
+            <h1 className="lg-w-big">{name.charAt(0).toUpperCase() + name.slice(1)}</h1>
+            <ul className="lg-w-steps">
+              <li style={{ '--d': '0.5s' }}>Signed in securely</li>
+              <li style={{ '--d': '1.1s' }}>Checking for new enquiries</li>
+              <li style={{ '--d': '1.7s' }}>Preparing your dashboard</li>
+            </ul>
           </div>
         </div>
       )}
@@ -360,8 +351,8 @@ function Shell({ user, onLogout, onUser }) {
           </button>
           <nav>
             {NAV.map((g) => (
-              <div key={g.title} className="ad-navgroup">
-                <button type="button" className="ad-group" title={g.title} aria-expanded={isOpen(g)} onClick={() => (g.title === 'Main' ? setMainOpen(!mainOpen) : setManual({ at: here, title: isOpen(g) ? null : g.title }))}>
+              <div key={g.title} className="ad-navgroup" data-group={g.title}>
+                <button type="button" className="ad-group" title={g.title} aria-expanded={isOpen(g)} onClick={() => { if (collapsed) { setCollapsed(false); if (g.title !== 'Main') setManual({ at: here, title: g.title }); return } g.title === 'Main' ? setMainOpen(!mainOpen) : setManual({ at: here, title: isOpen(g) ? null : g.title }) }}>
                   <Icon name={g.icon} size={19} /><span className="ad-nav-label">{g.title}</span>
                   <span className={isOpen(g) ? 'ad-chev ad-chev--open ad-nav-label' : 'ad-chev ad-nav-label'}><Icon name="chevron" size={14} /></span>
                 </button>

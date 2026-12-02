@@ -215,3 +215,111 @@ html:has(.lg)::-webkit-scrollbar { display: none; }
 .ad-root .lg-remember input { width: 16px; height: 16px; margin: 0; accent-color: #d84b9e; cursor: pointer; }
 .ad-root .lg-forgot--center { justify-self: center; margin: 2px 0 0; }
 .lg-notice { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 14px; border-radius: 14px; background: rgba(61, 220, 151, .2); border: 1px solid rgba(120, 240, 190, .5); color: #d8ffee; font-size: 13.5px; font-weight: 500; }
+
+
+/* ===================================================================
+   Sign-in and welcome, Google account style: a white card on a light page,
+   outlined fields, a text link for "forgot password", a simple progress bar.
+   Rose Malar plum is the accent colour. (Loaded after the older styles.)
+   =================================================================== */
+.lg{--gl:#dadce0;--gt:#202124;--gs:#5f6368;--ga:var(--blue-700,#8a2a74);--gab:#f6e9f3;
+  background:#f6f2f6;color:var(--gt);display:grid;grid-template-rows:1fr auto;min-height:100vh;overflow:auto;isolation:auto}
+.lg-bg{display:none}
+.lg-wrap{width:min(1000px,calc(100% - 32px));max-width:none;margin:48px auto 0;padding:48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start;align-self:center;
+  background:#fff;border:1px solid var(--gl);border-radius:28px;animation:lg-rise .5s ease-out both}
+.lg-hero{width:auto;max-width:none;margin:0;padding:0;justify-self:stretch;gap:24px;align-content:start;animation:none}
+.lg-brand{display:grid;gap:16px;justify-items:start}
+.lg-logo{width:56px;height:56px;box-shadow:none;border:1px solid var(--gl);background:#fff}
+.lg-logo img{width:46px;height:46px}
+.lg-brand-text strong{font-size:16px;font-weight:600;color:var(--gt);letter-spacing:0}
+.lg-brand-text small{font-size:13px;color:var(--gs)}
+.lg-pitch{gap:12px}
+.lg-eyebrow{display:none}
+.lg-hero h1{font-size:34px;line-height:1.2;font-weight:400;letter-spacing:0;color:var(--gt);white-space:normal;max-width:none}
+.lg-hero h1 br{display:none}
+.lg-hero h1 em{background:none;-webkit-text-fill-color:currentColor;color:var(--ga)}
+.lg-hero .lg-sub{width:auto;min-width:0;max-width:none;font-size:15px;line-height:1.6;color:var(--gs)}
+.lg-features{display:none}
+.lg-side{display:block;padding:0;background:none;border:0;justify-items:stretch;place-items:unset}
+.lg-side::before{display:none}
+.lg-card{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--gt);gap:20px;justify-self:stretch;animation:none}
+.lg-card::before{display:none}
+.lg-card h2{font-size:24px;font-weight:400;color:var(--gt);margin:0}
+.lg-hint{margin:-8px 0 0;font-size:14px;line-height:1.5;color:var(--gs)}
+.lg-field{gap:8px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--gs)}
+.lg-input{height:52px;padding:0 14px;border-radius:4px;background:#fff;border:1px solid #80868b;color:var(--gs);gap:12px}
+.lg-input:hover{border-color:var(--gt)}
+.lg-input:focus-within{border-color:var(--ga);box-shadow:0 0 0 1px var(--ga);background:#fff;color:var(--ga)}
+.ad-root .lg .lg-input input,.ad-root .lg .lg-input input[type=text],.ad-root .lg .lg-input input[type=password]{color:var(--gt)!important;-webkit-text-fill-color:var(--gt);caret-color:var(--ga);font:400 16px var(--font-body)}
+.ad-root .lg .lg-input input::placeholder{color:#9aa0a6!important;-webkit-text-fill-color:#9aa0a6;opacity:1}
+.ad-root .lg .lg-input input:-webkit-autofill,.ad-root .lg .lg-input input:-webkit-autofill:focus{-webkit-text-fill-color:var(--gt);box-shadow:0 0 0 1000px #fff inset!important}
+.lg-input button{color:var(--gs)}
+.lg-input button:hover{background:#f1f3f4;color:var(--gt)}
+.ad-root .lg .lg-row{margin-top:0;justify-content:space-between}
+.ad-root .lg .lg-remember{color:var(--gt);font:400 14px var(--font-body)}
+.ad-root .lg .lg-remember input{accent-color:var(--ga)}
+.ad-root .lg .lg-forgot{color:var(--ga);font:500 14px var(--font-body);text-decoration:none;margin:0;padding:6px 8px;border-radius:4px}
+.ad-root .lg .lg-forgot:hover{background:var(--gab);color:var(--ga)}
+.ad-root .lg .lg-forgot--center{justify-self:start;margin:0}
+.lg-error{background:#fce8e6;border:0;color:#b3261e;border-radius:8px;padding:12px 14px;font-weight:400}
+.lg-notice{background:#e6f4ea;border:0;color:#137333;border-radius:8px;padding:12px 14px;font-weight:400}
+.lg-btn{height:40px;padding:0 28px;border-radius:20px;justify-self:end;font:500 14px var(--font-body);background:var(--ga);box-shadow:none;color:#fff}
+.lg-btn::after{display:none}
+.lg-btn:hover:not(:disabled){transform:none;filter:none;background:var(--blue-900,#5c1952);box-shadow:0 1px 3px rgba(60,64,67,.3)}
+.lg-btn:focus-visible{outline:2px solid var(--ga);outline-offset:2px}
+.lg-foot{justify-content:flex-start;font-size:13px;color:var(--gs)}
+.lg-done small{color:var(--gs)}
+.lg-copy{position:static;width:auto;padding:24px 20px 28px;text-align:center;color:var(--gs);font-size:13px}
+.ad-root .lg-card .lg-forgot--center + .lg-forgot--center{margin-top:-8px}
+
+@media (max-width:900px){
+  .lg-wrap{grid-template-columns:1fr;gap:28px;padding:32px 24px;margin-top:24px}
+  .lg-hero h1{font-size:28px}
+  .lg-btn{justify-self:stretch}
+}
+
+/* ---- welcome screen ---- */
+.lg-welcome{background:#f6f2f6;color:var(--gt);animation:lg-wfade .35s ease-out both}
+.lg-w-orbs,.lg-w-petals,.lg-w-line{display:none}
+.lg-w-inner{background:#fff;border:1px solid var(--gl);border-radius:28px;padding:56px 72px 48px;gap:0;min-width:min(480px,calc(100vw - 32px));box-shadow:0 1px 3px rgba(60,64,67,.12)}
+.lg-w-badge{width:72px;height:72px;margin:0 0 24px;box-shadow:none;border:1px solid var(--gl);animation:lg-wfade .4s ease-out both}
+.lg-w-badge img{width:60px;height:60px}
+.lg-w-badge b{width:26px;height:26px;border-width:2px;background:#188038;right:-4px;bottom:-4px}
+.lg-w-badge svg{width:13px;height:13px}
+.lg-w-big{margin:0 0 20px;font-family:var(--font-body);font-style:normal;font-size:40px;font-weight:400;letter-spacing:0;line-height:1.2;color:var(--gt)}
+.lg-w-big span{color:var(--gt)!important;animation:lg-wfade .5s ease-out both}
+.lg-w-user{padding:6px 18px 6px 6px;border-radius:24px;background:#fff;border:1px solid var(--gl);font-size:15px;font-weight:500;color:var(--gt);gap:10px}
+.lg-w-user i{width:30px;height:30px;font-size:14px;background:var(--ga)}
+.ad-root .lg-welcome .lg-w-open{padding-top:32px;font-size:14px;color:var(--gs);gap:0}
+.lg-w-dots{display:none}
+.lg-w-inner::after{content:'';display:block;width:100%;height:4px;margin-top:20px;border-radius:2px;background:linear-gradient(90deg,#eadde7 0 30%,var(--ga) 30% 60%,#eadde7 60% 100%);background-size:300% 100%;animation:lg-bar 1.4s ease-in-out infinite}
+@keyframes lg-bar{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (max-width:520px){.lg-w-inner{padding:40px 28px 32px}.lg-w-big{font-size:32px}}
+
+/* fixes after review: heading on two lines, weight and spacing on the welcome screen */
+.lg-hero h1 em{display:block}
+.ad-root .lg-welcome .lg-w-big{margin:0 0 20px;font-weight:400}
+.ad-root .lg-welcome .lg-w-big span{font-weight:400}
+
+/* left column starts at the top, level with the "Sign in" heading on the right */
+.lg-hero{align-self:start;justify-self:stretch}
+.ad-root .lg .lg-row{justify-content:flex-start}
+
+
+/* ===== welcome screen, new design: logo with a filling ring, big name, three steps ===== */
+.lg-welcome{background:radial-gradient(60% 50% at 15% 10%,#f6e9f3 0%,transparent 70%),radial-gradient(50% 45% at 90% 95%,#efe6f7 0%,transparent 70%),#fff;color:var(--gt)}
+.lg-w-inner{background:none;border:0;box-shadow:none;border-radius:0;padding:24px;min-width:0;gap:0;justify-items:center;text-align:center}
+.lg-w-inner::after{display:none}
+.lg-w-ring{position:relative;width:132px;height:132px;display:grid;place-items:center;margin-bottom:32px;animation:lg-wfade .5s ease-out both}
+.lg-w-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.lg-w-ring-bg,.lg-w-ring-fg{fill:none;stroke-width:5}
+.lg-w-ring-bg{stroke:#eadde7}
+.lg-w-ring-fg{stroke:var(--ga);stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3;animation:lg-ring 2.3s cubic-bezier(.4,0,.2,1) .1s forwards}
+@keyframes lg-ring{to{stroke-dashoffset:0}}
+.lg-w-ring img{width:92px;height:92px;object-fit:contain;border-radius:50%;background:#fff}
+.lg-w-hi{margin:0;font-size:17px;font-weight:400;color:var(--gs);animation:lg-wfade .5s ease-out .15s both}
+.ad-root .lg-welcome .lg-w-big{margin:4px 0 36px;font-family:var(--font-body);font-style:normal;font-size:clamp(44px,7vw,68px);font-weight:500;letter-spacing:-.01em;line-height:1.1;color:var(--gt);animation:lg-wrise .6s ease-out .25s both}
+.lg-w-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;text-align:left}
+.lg-w-steps li{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--gt);animation:lg-wrise .5s ease-out var(--d) both}
+.lg-w-steps li::before{content:'';width:22px;height:22px;border-radius:50%;flex:none;background:#188038 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18.5 8'/%3E%3C/svg%3E") center/14px no-repeat}
+@media (prefers-reduced-motion:reduce){.lg-w-ring-fg{animation-duration:.01s}}

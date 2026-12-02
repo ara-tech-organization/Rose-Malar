@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../cms/api'
 import { useCms } from '../cms/CmsContext'
+import { pageKey } from '../cms/dom'
+import { resolveSeo, scoreSeo, SEO_PAGES } from '../data/seoDefaults'
 import MediaPicker, { uploadFile } from '../cms/MediaPicker'
 import { SITE_ONLY } from './sitePages'
 import PageScanner from './PageScanner'
@@ -9,6 +11,7 @@ import { Icon } from './Icon'
 import { useConfirm } from './Confirm'
 import { useToast } from './Toast'
 import { useAdmin } from './AdminApp'
+import './seo-google.css'
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
@@ -22,6 +25,8 @@ function ago(d) {
   if (m < 1440) return `${Math.round(m / 60)} h ago`
   return `${Math.round(m / 1440)} d ago`
 }
+
+const SCAN_CACHE = {} // pages already read this session
 
 function useLoad(path, { poll } = {}) {
   const [data, setData] = useState(null)
@@ -40,13 +45,16 @@ function useLoad(path, { poll } = {}) {
   return { data, setData, error, reload: load }
 }
 
+export function TitleIcon({ name, tone, lead }) {
+  return <span className={`pg-title-ico ${tone ? `pg-title-ico--${tone}` : ''} ${lead ? 'pg-title-ico--lead' : ''}`} data-ico={name} aria-hidden="true"><Icon name={name} size={22} /></span>
+}
+
 export function PageHead({ title, sub, icon, children }) {
   return (
     <div className="ad-pagehead">
       <div className="ad-pagehead-main">
-        {icon && <span className="ad-pagehead-icon"><Icon name={icon} size={24} /></span>}
         <div>
-          <h1>{title}</h1>
+          <h1>{icon && <TitleIcon name={icon} lead />}{title}</h1>
           {sub && <p>{sub}</p>}
         </div>
       </div>
@@ -115,102 +123,230 @@ export function Dashboard({ user }) {
   const total = s?.submissions || 0
   const answered = st.contacted + st.closed
   const rate = total ? Math.round((answered / total) * 100) : 0
-  const month = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
   const cards = [
-    { icon: 'bell', value: st.new, label: 'New enquiries', tag: st.new ? 'Needs reply' : 'All answered', tone: 'rose', to: 'entries' },
-    { icon: 'users', value: total, label: 'Total enquiries', tag: 'All time', tone: 'green', to: 'entries' },
-    { icon: 'call', value: st.contacted, label: 'Contacted', tag: 'In progress', tone: 'orange', to: 'entries' },
-    { icon: 'check', value: st.closed, label: 'Closed', tag: 'Completed', tone: 'violet', to: 'entries' },
+    { value: st.new, label: 'New enquiries', note: st.new ? 'Waiting for a reply' : 'All answered', tone: st.new ? 'warn' : 'ok' },
+    { value: total, label: 'Total enquiries', note: 'All time' },
+    { value: st.contacted, label: 'Contacted', note: 'Follow-up in progress' },
+    { value: st.closed, label: 'Closed', note: 'Completed' },
   ]
-  const Card = (c) => (
-    <Link key={c.label} to={c.to} className="ad-stat">
-      <div className="ad-stat-top"><span className={`ad-stat-icon ad-tone--${c.tone}`}><Icon name={c.icon} size={22} /></span><em>{c.tag}</em></div>
-      <strong>{c.value ?? '–'}</strong>
-      <span className="ad-stat-label">{c.label}</span>
-    </Link>
-  )
+  const week = (s?.daily || []).slice(-7).reduce((n, d) => n + d.count, 0)
+  const half = Math.PI * 52
+
+  // read every page, then show what matters
+  const { content, saved } = useCms()
+  const [scans, setScans] = useState(() => ({ ...SCAN_CACHE }))
+  const pending = SITE_ONLY.find(([slug]) => !(slug in scans))
+  const seo = saved.lists?.seo
+  const seoItems = useMemo(() => {
+    const items = SEO_PAGES.map((pg) => resolveSeo(pg.path, seo))
+    return items.map((it) => ({ ...it, rate: scoreSeo(it, items) }))
+  }, [seo])
+  // important content, read from the pages themselves
+  const own = (it) => it.id !== 'header' && it.id !== 'footer'
+  const val = (t, path) => content.texts[pageKey(path, t.key)] ?? content.texts[t.key] ?? t.key
+  const isNum = (k) => {
+    const x = k.trim()
+    if (/^(19|20)\d\d$/.test(x)) return false
+    return /^\d{1,3}(,\d{2,3})+\+?$/.test(x) || /^\d+(\.\d+)?\s?[+%]$/.test(x) || /^\d{4,}$/.test(x)
+  }
+  const numbers = []
+  const contacts = []
+  const seen = new Set()
+  for (const [slug, name, path] of SITE_ONLY) {
+    const scan = scans[slug]
+    if (!scan) continue
+    const texts = scan.texts.filter(own)
+    for (const t of texts) {
+      if (!isNum(t.key)) continue
+      const label = texts.find((o) => o !== t && o.id === t.id && o.group === t.group && !isNum(o.key))
+      const id = `${t.key}|${label?.key}`
+      if (seen.has(id)) continue
+      seen.add(id)
+      if (numbers.filter((x) => x.slug === slug).length >= 4) continue // a few from each page, so every page shows up
+      numbers.push({ slug, name, value: val(t, path), label: label ? val(label, path) : t.title })
+    }
+    for (const l of scan.links) {
+      if (!/^(tel|mailto):/i.test(l.key) || seen.has(l.key)) continue
+      seen.add(l.key)
+      contacts.push({ tab: l.id === 'footer' ? 'footer' : 'header', where: l.id === 'footer' ? 'Footer' : 'Header', kind: /^tel/i.test(l.key) ? 'Phone' : 'Email', value: (content.links[l.key] ?? l.key).replace(/^(tel|mailto):/i, '') })
+    }
+  }
+  const reading = pending ? `Reading your pages… ${Object.keys(scans).length} of ${SITE_ONLY.length}` : ''
+  const notifyEmail = String(saved.lists?.settings?.form?.notifyTo || 'cooperativesociety@bwda.org.in').trim()
+  const poorSeo = seoItems.filter((x) => !x.noindex && x.rate.score < 80)
+  const attention = []
+  if (st.new) attention.push({ tone: 'warn', title: `${st.new} new ${st.new === 1 ? 'enquiry is' : 'enquiries are'} waiting for a reply`, note: 'Call or email them, then mark them as Contacted.', to: 'entries', cta: 'Open Form entries' })
+  if (saved.lists?.settings?.form?.enabled === false) attention.push({ tone: 'bad', title: 'Online enquiries are paused', note: 'Visitors cannot send the membership form right now.', to: 'settings', cta: 'Open Settings' })
+  if (seo?.site?.blockAll) attention.push({ tone: 'bad', title: 'Your whole website is hidden from Google', note: 'Turn this off in SEO, Site settings, when the site is ready.', to: 'seo', cta: 'Open SEO' })
+  if (poorSeo.length) attention.push({ tone: 'warn', title: `${poorSeo.length} page${poorSeo.length === 1 ? '' : 's'} can improve on Google`, note: poorSeo.map((x) => x.label).join(', '), to: 'seo', cta: 'Open SEO' })
+  if (!seo?.site?.image) attention.push({ tone: 'info', title: 'No default share picture yet', note: 'Links shared on WhatsApp and Facebook show no picture.', to: 'seo', cta: 'Add a picture' })
+  const tabOf = (slug) => (slug === '' ? 'home' : slug)
+  // the whole dashboard waits until the numbers and every page have been read
+  const loading = (!s && !error) || !!pending
+  if (loading) {
+    return (
+      <>
+        <div className="ad-hello pg-head">
+          <div>
+            <h1>{greet}, {user}<TitleIcon name={hour < 18 ? 'sun' : 'moon'} tone={hour < 18 ? 'sun' : 'moon'} /></h1>
+            <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+          </div>
+        </div>
+        <div className="pg-cards" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="pg-card pg-card--skel ad-skel"><i /></div>)}
+        </div>
+        <p className="ad-muted pg-reading" role="status">{pending ? `Reading the pages… ${Object.keys(scans).length} of ${SITE_ONLY.length}` : 'Getting your enquiries…'}</p>
+        <section className="pg-panel" aria-hidden="true"><div className="pg-panel-body"><Skeleton rows={4} /></div></section>
+        <section className="pg-panel" aria-hidden="true"><div className="pg-panel-body"><Skeleton rows={4} /></div></section>
+        {pending && <PageScanner key={pending[0]} slug={pending[0]} onDone={(res) => { SCAN_CACHE[pending[0]] = res; setScans((m) => ({ ...m, [pending[0]]: res })) }} />}
+      </>
+    )
+  }
   return (
     <>
-      <div className="ad-hello">
-        <h1>{greet}, {user} <Icon name="spark" size={26} /></h1>
-        <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <div className="ad-hello pg-head">
+        <div>
+          <h1>{greet}, {user}<TitleIcon name={hour < 18 ? 'sun' : 'moon'} tone={hour < 18 ? 'sun' : 'moon'} /></h1>
+          <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        </div>
+        <Link to="content" className="ad-btn ad-btn--primary"><Icon name="edit" size={15} /> Edit website</Link>
       </div>
       {error && <p className="ad-err">{error}</p>}
 
-      <div className="ad-stats">{cards.map(Card)}</div>
-
-      <div className="ad-grid2">
-        <section className="ad-card ad-card--big">
-          <div className="ad-card-head">
-            <div><h2 className="ad-h2up">Enquiry performance</h2><p>Daily enquiries, last 14 days</p></div>
-            <span className="ad-legendtag"><i /> Enquiry flow</span>
-          </div>
-          {s ? <LineChart data={s.daily} /> : <Skeleton rows={4} />}
-        </section>
-        <div className="ad-stack">
-          <section className="ad-dark">
-            <span className="ad-dark-label">Total enquiries received</span>
-            <strong className="ad-dark-num">{total}</strong>
-            <div className="ad-progress"><i style={{ width: `${rate}%` }} /></div>
-            <small>Enquiry activity for {month}</small>
-            <span className="ad-dark-star" aria-hidden="true"><Icon name="spark" size={150} /></span>
-          </section>
-          <section className="ad-card ad-rate">
-            <div className="ad-rate-head"><span className="ad-stat-icon ad-tone--greenSoft"><Icon name="up" size={20} /></span><div><strong>Response rate</strong><small>Follow-up analysis</small></div></div>
-            <b className="ad-rate-num">{rate}%</b>
-            <p>{answered} of {total} enquiries have been answered.</p>
-          </section>
-        </div>
+      <div className="pg-cards">
+        {cards.map((c) => (
+          <Link key={c.label} to="entries" className="pg-card">
+            <span className="pg-card-label">{c.label}</span>
+            <b className={c.tone ? `is-${c.tone}` : ''}>{s ? c.value : '–'}</b>
+            <small>{c.note}</small>
+          </Link>
+        ))}
       </div>
 
-      <section className="ad-card ad-card--big">
-        <div className="ad-card-head">
-          <div><h2 className="ad-h2up">Form enquiries</h2><p>{st.new ? `${st.new} new ${st.new === 1 ? 'enquiry is' : 'enquiries are'} waiting for a reply` : 'Latest enquiries from the membership form'}</p></div>
-          <Link to="entries" className="ad-pillbtn">All entries <Icon name="chevron" size={14} /></Link>
-        </div>
-        {!s && <Skeleton />}
-        {s && !s.recent.length && <Empty title="No enquiries yet" text="They appear here the moment someone submits the membership form." />}
-        {!!s?.recent.length && (
-          <ul className="enq-list">
-            {s.recent.map((r) => (
-              <li key={r.id}>
-                <button type="button" className={`enq-row ${r.status === 'new' ? 'is-new' : ''}`} onClick={() => navigate(`/admin/entries/${r.id}`)}>
-                  <span className="enq-who">
-                    <i className="enq-av" style={{ background: hue(r.name), color: '#fff' }}>{initials(r.name)}</i>
-                    <span><strong>{r.name}</strong><small>{ago(r.createdAt)}</small></span>
-                  </span>
-                  <span className="enq-col"><small>Contact</small><b>{r.mobile}</b><em>{r.email}</em></span>
-                  <span className="enq-col"><small>Place</small><b>{r.district || '—'}</b><em>{r.state}</em></span>
-                  <span className="enq-col"><small>Interested in</small><b className="enq-tag">{r.interest || '—'}</b></span>
-                  <span className="enq-col enq-msg"><small>Message</small><em>{r.message || '—'}</em></span>
-                  <span className={`ad-pill ad-pill--${r.status}`}>{r.status}</span>
-                  <span className="enq-go"><Icon name="chevron" size={16} /></span>
-                </button>
+      <section className="pg-panel">
+        <header className="pg-panel-head"><div><h2>Needs your attention</h2><p>{attention.length ? `${attention.length} thing${attention.length === 1 ? '' : 's'} to look at` : 'Nothing needs attention right now'}</p></div></header>
+        {attention.length ? (
+          <ul className="pg-attn">
+            {attention.map((a) => (
+              <li key={a.title}>
+                <span className={`pg-attn-ico pg-attn-ico--${a.tone}`}><Icon name={a.tone === 'info' ? 'image' : a.tone === 'bad' ? 'lock' : 'bell'} size={16} /></span>
+                <div><strong>{a.title}</strong><small>{a.note}</small></div>
+                <Link to={a.to} className="ad-btn">{a.cta} <Icon name="chevron" size={13} /></Link>
               </li>
             ))}
           </ul>
+        ) : (
+          <div className="pg-panel-body pg-ok"><span className="pg-attn-ico pg-attn-ico--ok"><Icon name="check" size={16} /></span> Everything looks good. Enquiries are answered and your pages are ready for Google.</div>
         )}
       </section>
 
-      <div className="ad-grid2 ad-grid2--rev">
-        <section className="ad-card ad-hero-card">
-          <h2>Edit your website like a document</h2>
-          <p>Change any wording, link or picture from simple forms, with a live preview beside you. Press Save and every open page updates instantly.</p>
-          <div className="ad-actions">
-            <Link to="content" className="ad-btn ad-btn--light">Open content editor <Icon name="chevron" size={14} /></Link>
-            <Link to="gallery" className="ad-btn ad-btn--glass">Add gallery photos</Link>
+      <div className="pg-split pg-split--content">
+        <section className="pg-panel">
+          <header className="pg-panel-head">
+            <div><h2>Key numbers</h2><p>{reading || 'Figures shown on your website. Click one to change it.'}</p></div>
+          </header>
+          <div className="pg-panel-body">
+            {pending && !numbers.length && <Skeleton rows={3} />}
+            {!pending && !numbers.length && <p className="ad-muted">No figures were found on your pages.</p>}
+            <div className="pg-nums">
+              {numbers.slice(0, 12).map((n) => (
+                <button key={`${n.value}-${n.label}`} type="button" className="pg-num" onClick={() => navigate(`/admin/content?tab=${tabOf(n.slug)}`)}>
+                  <b>{n.value}</b>
+                  <span>{n.label}</span>
+                  <small>{n.name}</small>
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="ad-hero-meta">Last content update: {fmtDate(s?.updatedAt)}</p>
         </section>
-        <section className="ad-card">
-          <h2 className="ad-h2up">Shortcuts</h2>
-          <ul className="ad-quick">
-            {[['leadership', 'users', 'Update board & advisors'], ['press', 'news', 'Post a news announcement'], ['media', 'upload', 'Upload images & videos'], ['settings', 'lock', 'Change your password']].map(([to, icon, label]) => (
-              <li key={to}><Link to={to}><span><Icon name={icon} size={16} /></span>{label}<Icon name="chevron" size={14} /></Link></li>
+        <section className="pg-panel">
+          <header className="pg-panel-head"><div><h2>Contact details</h2><p>What visitors use to reach you</p></div></header>
+          <ul className="pg-contacts">
+            {contacts.map((c) => (
+              <li key={c.value}>
+                <span className="pg-attn-ico pg-attn-ico--info"><Icon name={c.kind === 'Phone' ? 'call' : 'mail'} size={16} /></span>
+                <div><small>{c.kind}</small><strong>{c.value}</strong></div>
+                <Link to={`/admin/content?tab=${c.tab}`} className="ad-btn">{c.where}</Link>
+              </li>
             ))}
+            {notifyEmail && (
+              <li>
+                <span className="pg-attn-ico pg-attn-ico--info"><Icon name="mail" size={16} /></span>
+                <div><small>Email (enquiries are sent here)</small><strong>{notifyEmail}</strong></div>
+                <Link to="/admin/settings" className="ad-btn">Settings</Link>
+              </li>
+            )}
           </ul>
         </section>
       </div>
+
+      <div className="pg-split">
+        <section className="pg-panel">
+          <header className="pg-panel-head">
+            <div><h2>Enquiries</h2><p>Daily enquiries, last 14 days</p></div>
+            <span className="pg-chip">{week} in the last 7 days</span>
+          </header>
+          <div className="pg-panel-body">{s ? <LineChart data={s.daily} /> : <Skeleton rows={4} />}</div>
+        </section>
+        <section className="pg-panel">
+          <header className="pg-panel-head"><div><h2>Response rate</h2><p>Enquiries that were followed up</p></div></header>
+          <div className="pg-panel-body pg-rate">
+            <div className="pg-gauge">
+              <svg viewBox="0 0 130 78" width="190" height="114" aria-hidden="true">
+                <path d="M13 70 A52 52 0 0 1 117 70" className="pg-gauge-bg" />
+                {rate > 0 && <path d="M13 70 A52 52 0 0 1 117 70" className="pg-gauge-fg" strokeDasharray={`${(half * rate) / 100} ${half}`} />}
+              </svg>
+              <b>{rate}%</b>
+            </div>
+            <p>{answered} of {total} enquiries have been answered.</p>
+          </div>
+        </section>
+      </div>
+
+      <section className="pg-panel">
+        <header className="pg-panel-head">
+          <div><h2>Recent enquiries</h2><p>{st.new ? `${st.new} new ${st.new === 1 ? 'enquiry is' : 'enquiries are'} waiting for a reply` : 'Latest enquiries from the membership form'}</p></div>
+          <Link to="entries" className="ad-btn">View all <Icon name="chevron" size={14} /></Link>
+        </header>
+        {!s && <div className="pg-panel-body"><Skeleton /></div>}
+        {s && !s.recent.length && <div className="pg-panel-body"><Empty title="No enquiries yet" text="They appear here the moment someone submits the membership form." /></div>}
+        {!!s?.recent.length && (
+          <div className="ent-tablewrap pg-flush">
+            <table className="ent-table">
+              <thead><tr><th>Name</th><th>Contact</th><th>Interested in</th><th>Status</th><th>Received</th><th aria-label="Open" /></tr></thead>
+              <tbody>
+                {s.recent.map((r) => (
+                  <tr key={r.id} className={r.status === 'new' ? 'is-new' : ''} onClick={() => navigate(`/admin/entries/${r.id}`)}>
+                    <td><span className="ent-name"><i className="enq-av" style={{ background: hue(r.name), color: '#fff' }}>{initials(r.name)}</i><strong>{r.name}</strong></span></td>
+                    <td><span className="ent-two"><b>{r.mobile}</b><em>{r.email}</em></span></td>
+                    <td><span className="enq-tag">{r.interest || '—'}</span></td>
+                    <td><span className={`ad-pill ad-pill--${r.status}`}>{r.status}</span></td>
+                    <td className="ent-time">{ago(r.createdAt)}</td>
+                    <td className="ent-go"><Icon name="chevron" size={16} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="pg-quick">
+        {[
+          ['content', 'edit', 'Edit pages', 'Change text, links and pictures'],
+          ['media', 'folder', 'Media library', 'Upload pictures and videos'],
+          ['seo', 'search', 'SEO', 'Google title, description, tracking'],
+          ['settings', 'gear', 'Settings', 'Password and enquiry form'],
+        ].map(([to, icon, title, sub]) => (
+          <Link key={to} to={to} className="pg-quick-item">
+            <span><Icon name={icon} size={18} /></span>
+            <div><strong>{title}</strong><small>{sub}</small></div>
+            <Icon name="chevron" size={14} />
+          </Link>
+        ))}
+      </div>
+      <p className="pg-foot">Last content update: {fmtDate(s?.updatedAt)}</p>
+      {pending && <PageScanner key={pending[0]} slug={pending[0]} onDone={(res) => { SCAN_CACHE[pending[0]] = res; setScans((m) => ({ ...m, [pending[0]]: res })) }} />}
     </>
   )
 }
@@ -438,29 +574,49 @@ export function MediaLibrary() {
   const [view, setView] = useState('used')
   return (
     <>
-      <PageHead icon="folder" title="Media library" sub="Every picture and video on your pages, and your uploads.">
-        <div className="ad-tabs">
-          <button type="button" className={view === 'used' ? 'is-on' : ''} onClick={() => setView('used')}>Used on pages</button>
-          <button type="button" className={view === 'uploaded' ? 'is-on' : ''} onClick={() => setView('uploaded')}>Uploaded files</button>
-        </div>
-      </PageHead>
+      <PageHead icon="folder" title="Media library" sub="Every picture and video on your pages, and your uploads." />
+      <nav className="pg-tabs" role="tablist">
+        {[['used', 'Used on pages'], ['uploaded', 'Uploaded files']].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>
+        ))}
+      </nav>
       {view === 'used' ? <UsedMedia /> : <UploadedFiles />}
     </>
   )
 }
 
-/* ---------------- Form entries ---------------- */
+/* ---------------- Form entries (Search Console style: tabs, table, side drawer) ---------------- */
 const STATUSES = ['new', 'contacted', 'closed']
+const ST_TONE = { new: 'mid', contacted: 'info', closed: 'good' }
+const ST_LABEL = { new: 'New', contacted: 'Contacted', closed: 'Closed' }
+function EnqStatus({ status, size = 20 }) {
+  const d = status === 'closed' ? 'M7 12.5l3.2 3.2L17 8.8' : status === 'contacted' ? 'M8 12h8M13 8l4 4-4 4' : 'M12 7.5v5.5M12 16.5h.01'
+  return (
+    <span className={`gs-status gs-status--${ST_TONE[status] || 'mid'}`} style={{ width: size, height: size }} title={ST_LABEL[status] || status}>
+      <svg viewBox="0 0 24 24" width={size - 6} height={size - 6} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+    </span>
+  )
+}
+
 export function Entries() {
-  const { data, error, reload } = useLoad('/admin/submissions', { poll: 20000 })
+  const { id: openId } = useParams()
+  const { data, setData, error, reload } = useLoad('/admin/submissions', { poll: 20000 })
   const { refreshCount } = useAdmin()
   const toast = useToast()
+  const ask = useConfirm()
   const navigate = useNavigate()
   const [tab, setTab] = useState('all')
   const [q, setQ] = useState('')
   const [spin, setSpin] = useState(false)
   const rows = useMemo(() => (data || []).filter((r) => (tab === 'all' || r.status === tab) && `${r.name} ${r.email} ${r.mobile} ${r.state} ${r.district} ${r.message}`.toLowerCase().includes(q.toLowerCase())), [data, tab, q])
-  const count = (s) => (data || []).filter((r) => s === 'all' || r.status === s).length
+  const count = (st) => (data || []).filter((r) => st === 'all' || r.status === st).length
+  const cur = openId ? (data || []).find((x) => x.id === openId) : null
+  const seq = cur && !rows.some((x) => x.id === cur.id) ? data : rows
+  const at = cur ? seq.findIndex((x) => x.id === cur.id) : -1
+  const newer = at > 0 ? seq[at - 1] : null
+  const older = at >= 0 && at < seq.length - 1 ? seq[at + 1] : null
+  const open = (id) => navigate(`/admin/entries/${id}`)
+  const close = () => navigate('/admin/entries')
 
   async function refresh() {
     setSpin(true)
@@ -483,126 +639,141 @@ export function Entries() {
     await writeXlsxFile(sheet, { columns, sheet: 'Enquiries' }).toFile(`rose-malar-enquiries-${new Date().toISOString().slice(0, 10)}.xlsx`)
     toast(`Excel file downloaded (${rows.length} enquir${rows.length === 1 ? 'y' : 'ies'})`)
   }
-  return (
-    <>
-      <PageHead icon="inbox" title="Form entries" sub="Every membership enquiry submitted on the website appears here automatically.">
-        <div className="ad-actions">
-          <button type="button" className={`ad-btn ${spin ? 'is-spin' : ''}`} onClick={refresh}><Icon name="undo" size={16} /> Refresh</button>
-          <button type="button" className="ad-btn" disabled={!rows.length} onClick={exportExcel}><Icon name="upload" size={16} /> Export Excel</button>
-        </div>
-      </PageHead>
-      {error && <p className="ad-err">{error}</p>}
-      <div className="ent-stats">
-        {[['all', 'All enquiries', 'inbox'], ['new', 'New', 'spark'], ['contacted', 'Contacted', 'call'], ['closed', 'Closed', 'check']].map(([s, label, icon]) => (
-          <button key={s} type="button" className={`ent-stat ent-stat--${s} ${tab === s ? 'is-on' : ''}`} onClick={() => setTab(s)}>
-            <span className="ent-stat-ico"><Icon name={icon} size={18} /></span>
-            <span className="ent-stat-text"><b>{count(s)}</b><small>{label}</small></span>
-          </button>
-        ))}
-      </div>
-      <section className="ad-card ent-card">
-        <div className="ent-bar">
-          <label className="ad-searchbox"><Icon name="search" size={16} /><input placeholder="Search name, phone, email…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-          {data && <small className="ent-showing">Showing {rows.length} of {data.length}</small>}
-        </div>
-        {!data && <Skeleton rows={4} />}
-        {data && !rows.length && <Empty title={data.length ? 'No matching enquiries' : 'No enquiries yet'} text={data.length ? 'Try a different filter or search.' : 'When someone fills in the membership form on the website, it will show up here. This page checks for new entries every 20 seconds.'} />}
-        {!!rows.length && (
-          <div className="ent-tablewrap">
-            <table className="ent-table">
-              <thead>
-                <tr><th>Name</th><th>Contact</th><th>Place</th><th>Interested in</th><th>Message</th><th>Status</th><th>Received</th><th aria-label="Open" /></tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className={r.status === 'new' ? 'is-new' : ''} onClick={() => navigate(`/admin/entries/${r.id}`)}>
-                    <td>
-                      <span className="ent-name">
-                        <i className="enq-av" style={{ background: hue(r.name), color: '#fff' }}>{initials(r.name)}</i>
-                        <strong>{r.name}</strong>
-                      </span>
-                    </td>
-                    <td><span className="ent-two"><b>{r.mobile}</b><em>{r.email}</em></span></td>
-                    <td><span className="ent-two"><b>{r.district || '—'}</b><em>{r.state}</em></span></td>
-                    <td><span className="enq-tag">{r.interest || '—'}</span></td>
-                    <td className="ent-msg">{r.message || '—'}</td>
-                    <td><span className={`ad-pill ad-pill--${r.status}`}>{r.status}</span></td>
-                    <td className="ent-time" title={fmtDate(r.createdAt)}>{ago(r.createdAt)}</td>
-                    <td className="ent-go"><Icon name="chevron" size={16} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-    </>
-  )
-}
-
-/* ---------------- Single enquiry (detail page) ---------------- */
-export function EntryDetail() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const { data, setData, error } = useLoad('/admin/submissions')
-  const { refreshCount } = useAdmin()
-  const toast = useToast()
-  const ask = useConfirm()
-  const r = data?.find((x) => x.id === id)
   async function setStatus(status) {
-    await api(`/admin/submissions/${r.id}`, { method: 'PATCH', body: { status } })
-    setData(data.map((x) => (x.id === r.id ? { ...x, status } : x)))
+    await api(`/admin/submissions/${cur.id}`, { method: 'PATCH', body: { status } })
+    setData(data.map((x) => (x.id === cur.id ? { ...x, status } : x)))
     refreshCount()
     toast(`Marked as ${status}`)
   }
   async function remove() {
-    if (!(await ask({ title: 'Delete this enquiry?', message: `The enquiry from ${r.name} will be deleted. This cannot be undone.`, confirmText: 'Delete', tone: 'danger' }))) return
-    await api(`/admin/submissions/${r.id}`, { method: 'DELETE' })
+    if (!(await ask({ title: 'Delete this enquiry?', message: `The enquiry from ${cur.name} will be deleted. This cannot be undone.`, confirmText: 'Delete', tone: 'danger' }))) return
+    await api(`/admin/submissions/${cur.id}`, { method: 'DELETE' })
+    setData(data.filter((x) => x.id !== cur.id))
     refreshCount()
     toast('Enquiry deleted')
-    navigate('/admin/entries')
+    close()
   }
-  if (error) return <p className="ad-err">{error}</p>
-  if (!data) return <Skeleton rows={4} />
-  if (!r) return <Empty title="Enquiry not found" text="It may have been deleted."><Link to="/admin/entries" className="ad-btn ad-btn--primary">Back to Form entries</Link></Empty>
-  const idx = data.findIndex((x) => x.id === id)
-  const prev = data[idx - 1]
-  const next = data[idx + 1]
+
+  const notes = { new: 'Waiting for a reply', all: 'Every enquiry received', contacted: 'Follow-up in progress', closed: 'Completed' }
   return (
-    <>
-      <Link to="/admin/entries" className="ad-back"><Icon name="chevron" size={14} /> Back to Form entries</Link>
-      <section className="ad-card ad-detail-head">
-        <span className="ad-person ad-person--lg"><i style={{ background: hue(r.name) }}>{initials(r.name)}</i><span><strong>{r.name}</strong><small>Received {fmtDate(r.createdAt)}</small></span></span>
-        <div className="ad-actions">
-          <a className="ad-btn ad-btn--primary" href={`tel:${r.mobile}`}><Icon name="call" size={16} /> Call</a>
-          <a className="ad-btn" href={`mailto:${r.email}`}><Icon name="mail" size={16} /> Email</a>
-          <button type="button" className="ad-btn ad-btn--danger" onClick={remove}><Icon name="trash" size={16} /> Delete</button>
+    <div className="gs">
+      <header className="gs-head">
+        <div>
+          <h1><TitleIcon name="inbox" lead />Form entries</h1>
+          <p>Every membership enquiry submitted on the website</p>
         </div>
+        <div className="gs-row-actions">
+          <button type="button" className={`gs-btn gs-btn--icon ${spin ? 'is-spin' : ''}`} aria-label="Refresh" data-tip="Refresh" onClick={refresh}><Icon name="refresh" size={17} /></button>
+          <button type="button" className="gs-btn gs-btn--primary" disabled={!rows.length} onClick={exportExcel}><Icon name="upload" size={15} /> Export Excel</button>
+        </div>
+      </header>
+      {error && <p className="ad-err">{error}</p>}
+
+      <section className="gs-summary gs-summary--eq">
+        {['all', ...STATUSES].map((st) => (
+          <div key={st} className="gs-card">
+            <span className="gs-card-label">{st === 'all' ? 'All enquiries' : ST_LABEL[st]}</span>
+            <b className={st === 'new' && count('new') ? 'is-warn' : ''}>{data ? count(st) : '–'}</b>
+            <small>{notes[st]}</small>
+          </div>
+        ))}
       </section>
-      <div className="ad-grid2 ad-grid2--rev">
-        <section className="ad-card">
-          <h2>Enquiry details</h2>
-          <dl className="ad-dl ad-dl--grid">
-            {[['Full name', r.name], ['Mobile', r.mobile], ['Email', r.email], ['Interested in', r.interest], ['State', r.state], ['District', r.district], ['Preferred location', r.location], ['Submitted', fmtDate(r.createdAt)], ['Email to the society', r.emailed ? `Sent to ${r.emailedTo}` : r.emailError ? `Not sent (${r.emailError})` : 'Sending…']].map(([k, v]) => (
-              <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>
-            ))}
-          </dl>
-          <h2>Message</h2>
-          <p className="ad-message">{r.message || 'The person did not leave a message.'}</p>
-        </section>
-        <section className="ad-card">
-          <h2>Follow-up status</h2>
-          <div className="ad-seg-btns ad-seg-btns--full" role="group" aria-label="Status">
-            {STATUSES.map((s) => <button key={s} type="button" className={r.status === s ? 'is-on' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}
-          </div>
-          <p className="ad-muted">Mark an enquiry “contacted” after you reach out, and “closed” once the member has been helped.</p>
-          <div className="ad-pager">
-            <button type="button" className="ad-btn" disabled={!prev} onClick={() => navigate(`/admin/entries/${prev.id}`)}>← Newer</button>
-            <button type="button" className="ad-btn" disabled={!next} onClick={() => navigate(`/admin/entries/${next.id}`)}>Older →</button>
-          </div>
-        </section>
-      </div>
-    </>
+
+      <nav className="gs-tabs" role="tablist">
+        {['all', ...STATUSES].map((st) => (
+          <button key={st} type="button" role="tab" aria-selected={tab === st} className={tab === st ? 'on' : ''} onClick={() => setTab(st)}>
+            {st === 'all' ? 'All' : ST_LABEL[st]}<b>{data ? count(st) : 0}</b>
+          </button>
+        ))}
+      </nav>
+
+      <section className="gs-panel">
+        <div className="gs-toolbar">
+          <label className="gs-search gs-search--wide"><Icon name="search" size={16} /><input placeholder="Search name, phone, email" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          {data && <span className="gs-showing">Showing {rows.length} of {data.length}</span>}
+        </div>
+        {!data && <div className="gs-pad"><Skeleton rows={4} /></div>}
+        {data && !rows.length && <div className="gs-pad"><Empty title={data.length ? 'No matching enquiries' : 'No enquiries yet'} text={data.length ? 'Try a different filter or search.' : 'When someone fills in the membership form on the website, it will show up here. This page checks for new entries every 20 seconds.'} /></div>}
+        {!!rows.length && (
+          <table className="gs-table">
+            <thead><tr><th /><th>Name</th><th>Contact</th><th>Place</th><th>Interested in</th><th>Message</th><th>Received</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className={`${r.id === openId ? 'is-open' : ''} ${r.status === 'new' ? 'is-fresh' : ''}`} onClick={() => open(r.id)}>
+                  <td className="gs-td-status"><EnqStatus status={r.status} /></td>
+                  <td><span className="gs-person"><i style={{ background: hue(r.name) }}>{initials(r.name)}</i><span><strong>{r.name}</strong><small>{r.email}</small></span></span></td>
+                  <td>{r.mobile}</td>
+                  <td>{r.district || '—'}{r.state ? <small className="gs-block">{r.state}</small> : null}</td>
+                  <td><span className="gs-tag gs-tag--blue">{r.interest || '—'}</span></td>
+                  <td className="gs-td-title">{r.message || '—'}</td>
+                  <td className="gs-nowrap" title={fmtDate(r.createdAt)}>{ago(r.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {cur && (
+        <>
+          <div className="gs-scrim" />
+          <aside className="gs-drawer" role="dialog" aria-label={`Enquiry from ${cur.name}`}>
+            <header className="gs-drawer-head">
+              <span className="gs-person gs-person--lg"><i style={{ background: hue(cur.name) }}>{initials(cur.name)}</i><span><strong>{cur.name}</strong><small>Received {fmtDate(cur.createdAt)}</small></span></span>
+              <span className={`gs-badge gs-badge--${ST_TONE[cur.status] === 'info' ? 'plum' : ST_TONE[cur.status]}`}><EnqStatus status={cur.status} size={18} /> {ST_LABEL[cur.status]}</span>
+              <button type="button" className="gs-icon" aria-label="Close" onClick={close}><Icon name="x" size={18} /></button>
+            </header>
+
+            <div className="gs-drawer-body">
+              <div className="gs-block">
+                <div className="gs-block-head"><h3>Contact</h3></div>
+                <div className="gs-contact">
+                  <div><small>Mobile</small><b>{cur.mobile}</b></div>
+                  <div><small>Email</small><b>{cur.email}</b></div>
+                </div>
+                <div className="gs-actions gs-actions--tight">
+                  <a className="gs-btn gs-btn--primary" href={`tel:${cur.mobile}`}><Icon name="call" size={15} /> Call</a>
+                  <a className="gs-btn" href={`mailto:${cur.email}`}><Icon name="mail" size={15} /> Email</a>
+                </div>
+              </div>
+
+              <div className="gs-block">
+                <div className="gs-block-head"><h3>Follow-up status</h3></div>
+                <div className="gs-seg gs-seg--full" role="group" aria-label="Status">
+                  {STATUSES.map((st) => <button key={st} type="button" className={cur.status === st ? 'on' : ''} onClick={() => setStatus(st)}>{ST_LABEL[st]}</button>)}
+                </div>
+                <p className="gs-hint">Mark an enquiry “Contacted” after you reach out, and “Closed” once the member has been helped.</p>
+              </div>
+
+              <div className="gs-block">
+                <div className="gs-block-head"><h3>Details</h3></div>
+                <dl className="gs-dl">
+                  {[['Interested in', cur.interest], ['State', cur.state], ['District', cur.district], ['Preferred location', cur.location], ['Email to the society', cur.emailed ? `Sent to ${cur.emailedTo}` : cur.emailError ? `Not sent (${cur.emailError})` : 'Sending…']].map(([k, v]) => (
+                    <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>
+                  ))}
+                </dl>
+              </div>
+
+              <div className="gs-block">
+                <div className="gs-block-head"><h3>Message</h3></div>
+                <p className="gs-msg">{cur.message || 'The person did not leave a message.'}</p>
+              </div>
+            </div>
+
+            <footer className="gs-drawer-foot">
+              <button type="button" className="gs-btn gs-btn--text gs-btn--danger" onClick={remove}><Icon name="trash" size={15} /> Delete</button>
+              <span />
+              <button type="button" className="gs-btn" disabled={!newer} onClick={() => open(newer.id)}>← Newer</button>
+              <button type="button" className="gs-btn" disabled={!older} onClick={() => open(older.id)}>Older →</button>
+            </footer>
+          </aside>
+        </>
+      )}
+    </div>
   )
+}
+
+// A link to /admin/entries/:id opens the same page with that enquiry's panel already open.
+export function EntryDetail() {
+  return <Entries />
 }

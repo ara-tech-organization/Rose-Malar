@@ -51,5 +51,20 @@ const cloudAssets = () => {
 export default defineConfig({
   base: `${BASE}/`,
   plugins: [cloudAssets(), react(), keepBase()],
-  server: { proxy: { '/api': { target: 'http://localhost:4000', ws: true } } },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:4000',
+        ws: true,
+        // A live-update connection that a browser tab closes or that the server restarts ends with
+        // "ECONNRESET". That is normal, so it is not printed. Other errors still are.
+        configure: (proxy) => {
+          const quiet = (err) => err?.code === 'ECONNRESET' || err?.code === 'EPIPE'
+          proxy.on('error', (err) => { if (!quiet(err)) console.error('[proxy]', err.message) })
+          proxy.on('proxyReqWs', (_req, _socket, ws) => ws.on('error', (err) => { if (!quiet(err)) console.error('[proxy ws]', err.message) }))
+          proxy.on('open', (sock) => sock.on('error', () => {}))
+        },
+      },
+    },
+  },
 })
