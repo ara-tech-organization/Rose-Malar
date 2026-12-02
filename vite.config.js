@@ -4,13 +4,18 @@ import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const BASE = '/Rose-Malar-New'
+const BASE = '/Rose-Malar'
 
-// Opening a page address without the /Rose-Malar-New part (for example localhost:5173/about)
+// Opening a page address without the /Rose-Malar part (for example localhost:5173/about)
 // goes to the same page under the base path instead of showing an error.
 const keepBase = () => {
   const middleware = (req, res, next) => {
     const url = req.url || ''
+    // /Rose-Malar (no last slash) opens the site as it is, with no redirect to /Rose-Malar/
+    if (url === BASE || url.startsWith(`${BASE}?`)) {
+      req.url = `${BASE}/${url.slice(BASE.length)}`
+      return next()
+    }
     const skip = url.startsWith(BASE) || /^\/(api|@|node_modules|src|assets)/.test(url) || /\.[a-z0-9]+(\?|$)/i.test(url)
     if (skip) return next()
     res.statusCode = 302

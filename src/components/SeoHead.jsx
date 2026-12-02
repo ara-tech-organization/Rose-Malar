@@ -132,7 +132,8 @@ export default function SeoHead() {
   useEffect(() => {
     const s = resolveSeo(path, seo)
     const abs = (u) => (!u ? '' : /^https?:/i.test(u) ? u : new URL(u, window.location.origin).href)
-    const url = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}${path === '/' ? '/' : path}`
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+    const url = `${window.location.origin}${base}${path === '/' ? (base ? '' : '/') : path}`
 
     document.title = s.title
     setMeta('name', 'description', s.description)

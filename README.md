@@ -9,11 +9,11 @@ You need Node 20+ and the `.env` file in the project root (copy `.env.example` a
 ```bash
 npm install
 npm run server     # terminal 1: API on http://localhost:4000
-npm run dev        # terminal 2: site on http://localhost:5173/Rose-Malar-New/
+npm run dev        # terminal 2: site on http://localhost:5173/Rose-Malar/
 ```
 
-- Website: http://localhost:5173/Rose-Malar-New/
-- **Admin dashboard: http://localhost:5173/Rose-Malar-New/admin**
+- Website: http://localhost:5173/Rose-Malar/
+- **Admin dashboard: http://localhost:5173/Rose-Malar/admin**
 
 On the first start the server creates the admin user from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`.
 After that the password lives (hashed) in MongoDB; change it under **Settings** in the dashboard.

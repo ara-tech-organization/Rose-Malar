@@ -524,8 +524,9 @@ app.get('/api/admin/stats', auth, async (_, res) => {
 // ---------- optionally serve the built site ----------
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 if (fs.existsSync(dist)) {
-  app.use('/Rose-Malar-New', express.static(dist))
-  app.get('/Rose-Malar-New/{*splat}', (_, res) => res.sendFile(path.join(dist, 'index.html')))
+  app.get('/Rose-Malar', (_, res) => res.sendFile(path.join(dist, 'index.html'))) // no last slash
+  app.use('/Rose-Malar', express.static(dist, { redirect: false }))
+  app.get('/Rose-Malar/{*splat}', (_, res) => res.sendFile(path.join(dist, 'index.html')))
 }
 
 // eslint-disable-next-line no-unused-vars
