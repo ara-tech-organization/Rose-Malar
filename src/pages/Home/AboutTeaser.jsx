@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import Reveal from '../../components/Reveal'
-import prabala from '../../assets/people/prabala.jpg'
+import prabala from '../../assets/people/ceo-chairperson.jpg'
 import './AboutTeaser.css'
 
 const POINTS = [

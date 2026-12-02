@@ -19,8 +19,7 @@ const INFO = [
     ),
   },
   {
-    label: 'Phone',
-    hideLabel: true,
+    label: 'Call Us',
     value: [
       { tag: 'Phone:', numbers: ['+91-91505 00796'] },
       { tag: 'Mobile:', numbers: ['+91-4146-240683', '+91-4146-243861'] },
@@ -67,21 +66,27 @@ export default function Contact() {
                 <span className="contact-icon" aria-hidden="true">
                   {item.icon}
                 </span>
-                <div>
-                  {!item.hideLabel && <span className="contact-label">{item.label}</span>}
+                <span className="contact-label">{item.label}</span>
+                <div className="contact-lines">
                   {item.value.map((line) =>
                     typeof line === 'string' ? (
-                      <span key={line} className="contact-value">
-                        {line}
-                      </span>
+                      line.includes('@') ? (
+                        <a key={line} className="contact-value contact-link" href={`mailto:${line}`}>
+                          {line}
+                        </a>
+                      ) : (
+                        <span key={line} className="contact-value">
+                          {line}
+                        </span>
+                      )
                     ) : (
                       <span key={line.tag} className="contact-value contact-value--row">
                         <span className="contact-tag">{line.tag}</span>
                         <span>
                           {line.numbers.map((number) => (
-                            <span key={number} className="contact-number">
+                            <a key={number} className="contact-number contact-link" href={`tel:${number.replace(/[^\d+]/g, '')}`}>
                               {number}
-                            </span>
+                            </a>
                           ))}
                         </span>
                       </span>

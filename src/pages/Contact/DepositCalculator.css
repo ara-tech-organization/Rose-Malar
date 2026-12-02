@@ -119,3 +119,35 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Calculator on the left, downloadable forms on the right */
+.calculator-layout {
+  display: grid;
+  gap: 24px;
+  align-items: stretch;
+}
+
+/* Reveal wrappers stretch so both cards are the same height */
+.calculator-layout > * {
+  display: flex;
+  flex-direction: column;
+}
+
+.calculator-layout .calculator-card,
+.calculator-layout .form-downloads {
+  flex: 1;
+  width: 100%;
+}
+
+@media (min-width: 1000px) {
+  .calculator-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .calculator-layout .calculator-card {
+    max-width: none;
+    margin: 0;
+  }
+  .calculator-layout .form-downloads {
+    margin: 0;
+  }
+}

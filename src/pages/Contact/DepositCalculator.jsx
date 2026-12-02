@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Reveal from '../../components/Reveal'
 import CustomSelect from '../../components/CustomSelect'
+import FormDownloads from './FormDownloads'
 import './DepositCalculator.css'
 
 const PAYOUT_OPTIONS = [
@@ -70,6 +71,7 @@ export default function DepositCalculator() {
           </div>
         </Reveal>
 
+        <div className="calculator-layout">
         <Reveal>
           <div className="calculator-card">
             <div className="calculator-tabs">
@@ -161,6 +163,11 @@ export default function DepositCalculator() {
             </p>
           </div>
         </Reveal>
+
+        <Reveal>
+          <FormDownloads />
+        </Reveal>
+        </div>
       </div>
     </section>
   )

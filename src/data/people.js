@@ -1,5 +1,5 @@
 // Leadership photos are cropped 4:5 portraits (see src/assets/people).
-import prabala from '../assets/people/prabala.jpg'
+import prabala from '../assets/people/ceo-chairperson.jpg'
 import chithambaranathan from '../assets/people/chithambaranathan.jpg'
 import rajulu from '../assets/people/rajulu.jpg'
 import sivaraj from '../assets/people/sivaraj.jpg'

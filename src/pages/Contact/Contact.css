@@ -1,92 +1,103 @@
 .contact-banner {
   display: grid;
-  gap: 14px;
-  background: linear-gradient(160deg, var(--blue-950), var(--blue-900) 70%);
-  border-radius: var(--radius-md);
-  padding: 28px 24px;
+  gap: 20px;
 }
 
 .contact-chip {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
   min-width: 0;
-  padding: 14px 28px 14px 16px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 28px 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent-magenta);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.contact-chip > div {
-  min-width: 0;
+.contact-chip:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(156, 47, 116, 0.15);
 }
 
 .contact-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--blue-500);
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #b8408c, var(--accent-magenta));
   color: var(--white);
 }
 
 .contact-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .contact-label {
   display: block;
-  font-size: 0.7rem;
-  font-weight: 600;
+  margin-bottom: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #dba8cb;
-  margin-bottom: 3px;
+  letter-spacing: 0.07em;
+  color: var(--accent-magenta);
+}
+
+.contact-lines {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
 }
 
 .contact-value {
   display: block;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  font-size: 0.92rem;
-  color: var(--white);
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text);
 }
 
 .contact-value--row {
   display: flex;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: 10px;
 }
 
 .contact-tag {
   flex: 0 0 4.2em;
+  color: var(--text-muted);
 }
 
 .contact-number {
   display: block;
 }
 
+.contact-link {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.contact-link:hover {
+  color: var(--accent-magenta);
+  text-decoration: underline;
+}
+
 @media (min-width: 768px) {
   .contact-banner {
     grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    padding: 40px 48px;
   }
 }
 
-/* Wide screens: three cards sized to their content, each value on one line. */
 @media (min-width: 1100px) {
   .contact-banner {
-    grid-template-columns: repeat(3, max-content);
-    justify-content: space-between;
-  }
-
-  .contact-value {
-    white-space: nowrap;
+    grid-template-columns: repeat(3, 1fr);
   }
 }
-

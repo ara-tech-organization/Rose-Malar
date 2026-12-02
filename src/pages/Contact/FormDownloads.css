@@ -1,0 +1,145 @@
+/* Downloadable forms (shown beside the enquiry form) */
+.form-downloads {
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.form-downloads-head {
+  margin-bottom: 18px;
+}
+
+.form-downloads h3 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.form-downloads-head p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.form-downloads ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  flex: 1;
+  grid-auto-rows: 1fr;
+}
+
+.form-downloads a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s, background 0.2s;
+}
+
+.form-downloads a:hover,
+.form-downloads a:focus-visible {
+  border-color: var(--accent-magenta);
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgba(156, 47, 116, 0.12);
+  transform: translateY(-2px);
+}
+
+.form-downloads-ico {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #b8408c, var(--accent-magenta));
+  color: #fff;
+}
+
+.form-downloads .form-downloads-ico svg {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: #fff;
+}
+
+.form-downloads-ico b {
+  font-size: 0.62rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.form-downloads-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.form-downloads-text strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.form-downloads-text small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.form-downloads-go {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--accent-magenta);
+  color: var(--accent-magenta);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+
+.form-downloads-go svg {
+  width: 15px;
+  height: 15px;
+}
+
+.form-downloads a:hover .form-downloads-go,
+.form-downloads a:focus-visible .form-downloads-go {
+  background: var(--accent-magenta);
+  color: #fff;
+}
+
+/* Narrow spaces: the button drops under the text. */
+@media (max-width: 520px) {
+  .form-downloads a {
+    flex-wrap: wrap;
+  }
+  .form-downloads-text {
+    flex: 1 1 calc(100% - 76px);
+  }
+  .form-downloads-go {
+    margin-left: 72px;
+  }
+}
