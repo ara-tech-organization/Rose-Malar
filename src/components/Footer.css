@@ -107,3 +107,47 @@
     grid-column: auto;
   }
 }
+
+/* Members-only notice above the footer, in the same style as the site's other cards */
+.member-notice {
+  padding-block: 32px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.member-notice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.member-notice-text h3 {
+  margin: 6px 0;
+  font-size: 1.15rem;
+}
+
+.member-notice-text p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.member-notice-card .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .member-notice-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 28px 32px;
+  }
+}

@@ -49,6 +49,19 @@ export default function Footer() {
   const extra = useCmsList('footerLinks', NONE)
 
   return (
+    <>
+    <aside className="member-notice" aria-label="Members only notice">
+      <div className="container">
+        <div className="member-notice-card">
+          <div className="member-notice-text">
+            <span className="section-eyebrow">Members Only</span>
+            <h3>This is exclusively for members</h3>
+            <p>Kindly note that the benefits are restricted to registered members only and are not open to non-members.</p>
+          </div>
+          <Link className="btn btn-primary" to="/contact">Become a Member</Link>
+        </div>
+      </div>
+    </aside>
     <footer className="site-footer">
       <div className="container footer-inner">
         <div className="footer-brand">
@@ -86,5 +99,6 @@ export default function Footer() {
         <p>&copy; {year} Rose Malar Developmental Cooperative Society Limited. All rights reserved.</p>
       </div>
     </footer>
+    </>
   )
 }
